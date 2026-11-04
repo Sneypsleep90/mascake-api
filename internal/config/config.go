@@ -1,0 +1,51 @@
+package config
+
+import (
+	"errors"
+	"os"
+	"time"
+)
+
+type Config struct {
+	HTTPAddr     string
+	DatabaseURL  string
+	JWTSecret    string
+	JWTAccessTTL time.Duration
+	LogLevel     string
+}
+
+func Load() (Config, error) {
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		return Config{}, errors.New("DATABASE_URL is required")
+	}
+
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if len(jwtSecret) < 32 {
+		return Config{}, errors.New("JWT_SECRET must contain at least 32 bytes")
+	}
+
+	ttl := 15 * time.Minute
+	if value := os.Getenv("JWT_ACCESS_TTL"); value != "" {
+		parsed, err := time.ParseDuration(value)
+		if err != nil || parsed <= 0 {
+			return Config{}, errors.New("JWT_ACCESS_TTL must be a positive duration, for example 15m")
+		}
+		ttl = parsed
+	}
+
+	return Config{
+		HTTPAddr:     envOr("HTTP_ADDR", ":8080"),
+		DatabaseURL:  databaseURL,
+		JWTSecret:    jwtSecret,
+		JWTAccessTTL: ttl,
+		LogLevel:     envOr("LOG_LEVEL", "info"),
+	}, nil
+}
+
+func envOr(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
