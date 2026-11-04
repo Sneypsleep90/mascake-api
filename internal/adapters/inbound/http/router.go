@@ -5,12 +5,20 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Sneypsleep90/mascake-api/internal/domain"
 	"github.com/Sneypsleep90/mascake-api/internal/ports/inbound"
+	"github.com/Sneypsleep90/mascake-api/internal/ports/outbound"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-func NewRouter(logger *slog.Logger, authUseCase inbound.AuthUseCase) http.Handler {
+func NewRouter(
+	logger *slog.Logger,
+	authUseCase inbound.AuthUseCase,
+	cakeUseCase inbound.CakeUseCase,
+	orderUseCase inbound.OrderUseCase,
+	tokens outbound.TokenService,
+) http.Handler {
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID)
 	router.Use(middleware.RealIP)
@@ -22,9 +30,32 @@ func NewRouter(logger *slog.Logger, authUseCase inbound.AuthUseCase) http.Handle
 	})
 
 	authHandler := NewAuthHandler(authUseCase, logger)
-	router.Route("/api/v1/auth", func(router chi.Router) {
-		router.Post("/register", authHandler.Register)
-		router.Post("/login", authHandler.Login)
+	cakeHandler := NewCakeHandler(cakeUseCase, logger)
+	orderHandler := NewOrderHandler(orderUseCase, logger)
+	router.Route("/api/v1", func(api chi.Router) {
+		api.Route("/auth", func(auth chi.Router) {
+			auth.Post("/register", authHandler.Register)
+			auth.Post("/login", authHandler.Login)
+		})
+
+		api.Get("/cakes", cakeHandler.ListCatalog)
+		api.Get("/cakes/{id}", cakeHandler.GetByID)
+
+		api.Group(func(customer chi.Router) {
+			customer.Use(Authenticate(tokens))
+			customer.Use(RequireRole(domain.RoleCustomer))
+			customer.Post("/orders", orderHandler.Create)
+			customer.Get("/orders/my", orderHandler.ListMyOrders)
+		})
+
+		api.Group(func(seller chi.Router) {
+			seller.Use(Authenticate(tokens))
+			seller.Use(RequireRole(domain.RoleSeller))
+			seller.Post("/seller/cakes", cakeHandler.Create)
+			seller.Get("/seller/cakes", cakeHandler.ListSellerCakes)
+			seller.Get("/seller/orders", orderHandler.ListSellerOrders)
+			seller.Patch("/seller/orders/{id}/status", orderHandler.ChangeStatus)
+		})
 	})
 
 	return router

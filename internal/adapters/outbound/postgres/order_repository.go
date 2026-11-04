@@ -21,13 +21,18 @@ func NewOrderRepository(pool *pgxpool.Pool) *OrderRepository {
 	return &OrderRepository{pool: pool}
 }
 
-func (r *OrderRepository) Create(ctx context.Context, order domain.Order) (domain.Order, error) {
+func (r *OrderRepository) CreateForActiveCake(ctx context.Context, order domain.Order) (domain.Order, error) {
 	if err := order.Validate(); err != nil {
 		return domain.Order{}, err
 	}
+	if order.Status != domain.OrderStatusNew {
+		return domain.Order{}, domain.ErrInvalidOrderStatus
+	}
 	const query = `
 		INSERT INTO orders (id, cake_id, customer_id, seller_id, price, status, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		SELECT $1, cakes.id, $3, cakes.seller_id, cakes.price, 'NEW', $4
+		FROM cakes
+		WHERE cakes.id = $2 AND cakes.is_active = TRUE AND cakes.seller_id <> $3
 		RETURNING id, cake_id, customer_id, seller_id, price, status, created_at`
 	created, err := scanOrder(r.pool.QueryRow(
 		ctx,
@@ -35,18 +40,32 @@ func (r *OrderRepository) Create(ctx context.Context, order domain.Order) (domai
 		order.ID,
 		order.CakeID,
 		order.CustomerID,
-		order.SellerID,
-		order.Price,
-		string(order.Status),
 		order.CreatedAt,
 	))
+	if errors.Is(err, pgx.ErrNoRows) {
+		const cakeStateQuery = `SELECT is_active, seller_id FROM cakes WHERE id = $1`
+		var active bool
+		var sellerID uuid.UUID
+		if stateErr := r.pool.QueryRow(ctx, cakeStateQuery, order.CakeID).Scan(&active, &sellerID); errors.Is(stateErr, pgx.ErrNoRows) {
+			return domain.Order{}, domain.ErrCakeNotFound
+		} else if stateErr != nil {
+			return domain.Order{}, fmt.Errorf("checking cake state after rejected order: %w", stateErr)
+		}
+		if !active {
+			return domain.Order{}, domain.ErrCakeInactive
+		}
+		if sellerID == order.CustomerID {
+			return domain.Order{}, domain.ErrCannotOrderOwnCake
+		}
+		return domain.Order{}, fmt.Errorf("creating order from active cake: %w", err)
+	}
 	if err != nil {
 		var postgresError *pgconn.PgError
 		if errors.As(err, &postgresError) && postgresError.Code == "23503" {
 			switch postgresError.ConstraintName {
 			case "fk_orders_cake_seller":
 				return domain.Order{}, domain.ErrCakeNotFound
-			case "fk_orders_customer", "fk_orders_seller":
+			case "fk_orders_customer":
 				return domain.Order{}, domain.ErrUserNotFound
 			}
 		}
@@ -70,18 +89,32 @@ func (r *OrderRepository) GetByID(ctx context.Context, id uuid.UUID) (domain.Ord
 	return order, nil
 }
 
-func (r *OrderRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.OrderStatus) (domain.Order, error) {
+func (r *OrderRepository) UpdateStatusForSeller(
+	ctx context.Context,
+	id uuid.UUID,
+	sellerID uuid.UUID,
+	expectedStatus domain.OrderStatus,
+	status domain.OrderStatus,
+) (domain.Order, error) {
 	if !status.Valid() {
 		return domain.Order{}, domain.ErrInvalidOrderStatus
 	}
 	const query = `
 		UPDATE orders
-		SET status = $2
-		WHERE id = $1
+		SET status = $4
+		WHERE id = $1 AND seller_id = $2 AND status = $3
 		RETURNING id, cake_id, customer_id, seller_id, price, status, created_at`
-	order, err := scanOrder(r.pool.QueryRow(ctx, query, id, string(status)))
+	order, err := scanOrder(r.pool.QueryRow(ctx, query, id, sellerID, string(expectedStatus), string(status)))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Order{}, domain.ErrOrderNotFound
+		const existsQuery = `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1 AND seller_id = $2)`
+		var exists bool
+		if existsErr := r.pool.QueryRow(ctx, existsQuery, id, sellerID).Scan(&exists); existsErr != nil {
+			return domain.Order{}, fmt.Errorf("checking order ownership after status conflict: %w", existsErr)
+		}
+		if !exists {
+			return domain.Order{}, domain.ErrOrderNotFound
+		}
+		return domain.Order{}, domain.ErrOrderConflict
 	}
 	if err != nil {
 		return domain.Order{}, fmt.Errorf("updating order status: %w", err)

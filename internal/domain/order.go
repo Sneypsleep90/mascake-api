@@ -37,8 +37,11 @@ func (s OrderStatus) Valid() bool {
 
 func (o Order) Validate() error {
 	if o.ID == uuid.Nil || o.CakeID == uuid.Nil || o.CustomerID == uuid.Nil || o.SellerID == uuid.Nil ||
-		o.CustomerID == o.SellerID || o.Price <= 0 || math.IsNaN(o.Price) || math.IsInf(o.Price, 0) {
+		o.Price <= 0 || math.IsNaN(o.Price) || math.IsInf(o.Price, 0) {
 		return ErrInvalidInput
+	}
+	if o.CustomerID == o.SellerID {
+		return ErrCannotOrderOwnCake
 	}
 	if !o.Status.Valid() {
 		return ErrInvalidOrderStatus

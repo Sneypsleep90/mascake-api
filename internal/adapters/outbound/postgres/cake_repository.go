@@ -25,10 +25,19 @@ func (r *CakeRepository) Create(ctx context.Context, cake domain.Cake) (domain.C
 	if err := cake.Validate(); err != nil {
 		return domain.Cake{}, err
 	}
+
 	const query = `
-		INSERT INTO cakes (id, seller_id, title, description, category, price, currency_code, image_url, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		RETURNING id, seller_id, title, description, category, price, currency_code, image_url, created_at`
+		WITH created AS (
+			INSERT INTO cakes (
+				id, seller_id, title, description, category, price, currency_code, image_url, is_active, created_at
+			)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9)
+			RETURNING id, seller_id, title, description, category, price, currency_code, image_url, is_active, created_at
+		)
+		SELECT created.id, created.seller_id, created.title, created.description, created.category,
+			created.price, created.currency_code, created.image_url, users.name, created.is_active, created.created_at
+		FROM created
+		JOIN users ON users.id = created.seller_id`
 	created, err := scanCake(r.pool.QueryRow(
 		ctx,
 		query,
@@ -54,9 +63,11 @@ func (r *CakeRepository) Create(ctx context.Context, cake domain.Cake) (domain.C
 
 func (r *CakeRepository) GetByID(ctx context.Context, id uuid.UUID) (domain.Cake, error) {
 	const query = `
-		SELECT id, seller_id, title, description, category, price, currency_code, image_url, created_at
-		FROM cakes
-		WHERE id = $1`
+		SELECT c.id, c.seller_id, c.title, c.description, c.category, c.price, c.currency_code,
+			c.image_url, u.name, c.is_active, c.created_at
+		FROM cakes c
+		JOIN users u ON u.id = c.seller_id
+		WHERE c.id = $1`
 	cake, err := scanCake(r.pool.QueryRow(ctx, query, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Cake{}, domain.ErrCakeNotFound
@@ -67,15 +78,50 @@ func (r *CakeRepository) GetByID(ctx context.Context, id uuid.UUID) (domain.Cake
 	return cake, nil
 }
 
+func (r *CakeRepository) GetActiveByID(ctx context.Context, id uuid.UUID) (domain.Cake, error) {
+	const query = `
+		SELECT c.id, c.seller_id, c.title, c.description, c.category, c.price, c.currency_code,
+			c.image_url, u.name, c.is_active, c.created_at
+		FROM cakes c
+		JOIN users u ON u.id = c.seller_id
+		WHERE c.id = $1 AND c.is_active = TRUE`
+	cake, err := scanCake(r.pool.QueryRow(ctx, query, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Cake{}, domain.ErrCakeNotFound
+	}
+	if err != nil {
+		return domain.Cake{}, fmt.Errorf("querying active cake by id: %w", err)
+	}
+	return cake, nil
+}
+
+func (r *CakeRepository) ListActive(ctx context.Context, queryText string) ([]domain.Cake, error) {
+	const query = `
+		SELECT c.id, c.seller_id, c.title, c.description, c.category, c.price, c.currency_code,
+			c.image_url, u.name, c.is_active, c.created_at
+		FROM cakes c
+		JOIN users u ON u.id = c.seller_id
+		WHERE c.is_active = TRUE
+			AND ($1 = '' OR c.title ILIKE '%' || $1 || '%' OR c.description ILIKE '%' || $1 || '%')
+		ORDER BY c.created_at DESC, c.id`
+	return r.list(ctx, query, queryText)
+}
+
 func (r *CakeRepository) ListBySellerID(ctx context.Context, sellerID uuid.UUID) ([]domain.Cake, error) {
 	const query = `
-		SELECT id, seller_id, title, description, category, price, currency_code, image_url, created_at
-		FROM cakes
-		WHERE seller_id = $1
-		ORDER BY created_at DESC, id`
-	rows, err := r.pool.Query(ctx, query, sellerID)
+		SELECT c.id, c.seller_id, c.title, c.description, c.category, c.price, c.currency_code,
+			c.image_url, u.name, c.is_active, c.created_at
+		FROM cakes c
+		JOIN users u ON u.id = c.seller_id
+		WHERE c.seller_id = $1
+		ORDER BY c.created_at DESC, c.id`
+	return r.list(ctx, query, sellerID)
+}
+
+func (r *CakeRepository) list(ctx context.Context, query string, argument any) ([]domain.Cake, error) {
+	rows, err := r.pool.Query(ctx, query, argument)
 	if err != nil {
-		return nil, fmt.Errorf("querying cakes by seller: %w", err)
+		return nil, fmt.Errorf("querying cakes: %w", err)
 	}
 	defer rows.Close()
 
@@ -104,6 +150,8 @@ func scanCake(row rowScanner) (domain.Cake, error) {
 		&cake.Price,
 		&cake.CurrencyCode,
 		&cake.ImageURL,
+		&cake.SellerName,
+		&cake.Active,
 		&cake.CreatedAt,
 	)
 	return cake, err

@@ -29,14 +29,25 @@ type AuthUseCase interface {
 	Login(ctx context.Context, command LoginCommand) (AuthResult, error)
 }
 
+type CreateCakeCommand struct {
+	Title        string
+	Description  string
+	Category     string
+	Price        float64
+	CurrencyCode string
+	ImageURL     string
+}
+
 type CakeUseCase interface {
-	CreateCake(ctx context.Context, cake domain.Cake) (domain.Cake, error)
+	ListActiveCakes(ctx context.Context, query string) ([]domain.Cake, error)
 	GetCake(ctx context.Context, cakeID uuid.UUID) (domain.Cake, error)
+	CreateCake(ctx context.Context, sellerID uuid.UUID, command CreateCakeCommand) (domain.Cake, error)
 	ListSellerCakes(ctx context.Context, sellerID uuid.UUID) ([]domain.Cake, error)
 }
 
 type OrderUseCase interface {
 	PlaceOrder(ctx context.Context, cakeID, customerID uuid.UUID) (domain.Order, error)
-	GetOrder(ctx context.Context, orderID uuid.UUID) (domain.Order, error)
-	ChangeOrderStatus(ctx context.Context, orderID uuid.UUID, status domain.OrderStatus) (domain.Order, error)
+	ListCustomerOrders(ctx context.Context, customerID uuid.UUID) ([]domain.Order, error)
+	ListSellerOrders(ctx context.Context, sellerID uuid.UUID) ([]domain.Order, error)
+	ChangeOrderStatus(ctx context.Context, orderID, sellerID uuid.UUID, status domain.OrderStatus) (domain.Order, error)
 }

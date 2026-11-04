@@ -15,6 +15,8 @@ import (
 	"github.com/Sneypsleep90/mascake-api/internal/adapters/outbound/postgres"
 	"github.com/Sneypsleep90/mascake-api/internal/adapters/outbound/security"
 	"github.com/Sneypsleep90/mascake-api/internal/application/auth"
+	"github.com/Sneypsleep90/mascake-api/internal/application/cakes"
+	"github.com/Sneypsleep90/mascake-api/internal/application/orders"
 	"github.com/Sneypsleep90/mascake-api/internal/config"
 )
 
@@ -46,9 +48,13 @@ func run(cfg config.Config, logger *slog.Logger) error {
 		return err
 	}
 	users := postgres.NewUserRepository(pool)
+	cakeRepository := postgres.NewCakeRepository(pool)
+	orderRepository := postgres.NewOrderRepository(pool)
 	passwordHasher := security.NewBcryptPasswordHasher()
 	authUseCase := auth.NewService(users, passwordHasher, tokens)
-	router := httpadapter.NewRouter(logger, authUseCase)
+	cakeUseCase := cakes.NewService(cakeRepository, users)
+	orderUseCase := orders.NewService(orderRepository, cakeRepository, users)
+	router := httpadapter.NewRouter(logger, authUseCase, cakeUseCase, orderUseCase, tokens)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,

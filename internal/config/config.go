@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -25,6 +26,13 @@ func Load() (Config, error) {
 		return Config{}, errors.New("JWT_SECRET must contain at least 32 bytes")
 	}
 
+	logLevel := strings.ToLower(envOr("LOG_LEVEL", "info"))
+	switch logLevel {
+	case "debug", "info", "warn", "warning", "error":
+	default:
+		return Config{}, errors.New("LOG_LEVEL must be debug, info, warn, or error")
+	}
+
 	ttl := 15 * time.Minute
 	if value := os.Getenv("JWT_ACCESS_TTL"); value != "" {
 		parsed, err := time.ParseDuration(value)
@@ -39,7 +47,7 @@ func Load() (Config, error) {
 		DatabaseURL:  databaseURL,
 		JWTSecret:    jwtSecret,
 		JWTAccessTTL: ttl,
-		LogLevel:     envOr("LOG_LEVEL", "info"),
+		LogLevel:     logLevel,
 	}, nil
 }
 

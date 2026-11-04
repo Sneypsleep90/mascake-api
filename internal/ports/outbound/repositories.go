@@ -16,13 +16,21 @@ type UserRepository interface {
 type CakeRepository interface {
 	Create(ctx context.Context, cake domain.Cake) (domain.Cake, error)
 	GetByID(ctx context.Context, id uuid.UUID) (domain.Cake, error)
+	GetActiveByID(ctx context.Context, id uuid.UUID) (domain.Cake, error)
+	ListActive(ctx context.Context, query string) ([]domain.Cake, error)
 	ListBySellerID(ctx context.Context, sellerID uuid.UUID) ([]domain.Cake, error)
 }
 
 type OrderRepository interface {
-	Create(ctx context.Context, order domain.Order) (domain.Order, error)
+	CreateForActiveCake(ctx context.Context, order domain.Order) (domain.Order, error)
 	GetByID(ctx context.Context, id uuid.UUID) (domain.Order, error)
-	UpdateStatus(ctx context.Context, id uuid.UUID, status domain.OrderStatus) (domain.Order, error)
+	UpdateStatusForSeller(
+		ctx context.Context,
+		id uuid.UUID,
+		sellerID uuid.UUID,
+		expectedStatus domain.OrderStatus,
+		status domain.OrderStatus,
+	) (domain.Order, error)
 	ListByCustomerID(ctx context.Context, customerID uuid.UUID) ([]domain.Order, error)
 	ListBySellerID(ctx context.Context, sellerID uuid.UUID) ([]domain.Order, error)
 }
