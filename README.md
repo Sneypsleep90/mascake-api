@@ -77,6 +77,8 @@ goose -dir migrations postgres "$DATABASE_URL" down
 
 ## API
 
+Пошаговая инструкция для Postman с описанием всех маршрутов и сквозным сценарием находится в [docs/POSTMAN.md](docs/POSTMAN.md).
+
 Все ответы JSON. В защищённых endpoints роль и ID берутся из проверенных JWT claims; переданные клиентом поля `sellerId` и `customerId` не принимаются.
 
 ### Health и авторизация
