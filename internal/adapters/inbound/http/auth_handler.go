@@ -1,9 +1,7 @@
 package http
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 	"time"
@@ -13,8 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-const maxRequestBodyBytes = 1 << 20
-
 type AuthHandler struct {
 	useCase inbound.AuthUseCase
 	logger  *slog.Logger
@@ -23,6 +19,7 @@ type AuthHandler struct {
 type registerRequest struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
+	Phone    string `json:"phone"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
 }
@@ -41,12 +38,9 @@ type userOutput struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Email     string    `json:"email"`
+	Phone     string    `json:"phone"`
 	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"createdAt"`
-}
-
-type errorResponse struct {
-	Message string `json:"message"`
 }
 
 func NewAuthHandler(useCase inbound.AuthUseCase, logger *slog.Logger) *AuthHandler {
@@ -55,7 +49,7 @@ func NewAuthHandler(useCase inbound.AuthUseCase, logger *slog.Logger) *AuthHandl
 
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var request registerRequest
-	if err := decodeJSON(w, r, &request); err != nil {
+	if err := decodeJSON(w, r, &request, "name", "email", "password"); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -63,6 +57,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	result, err := h.useCase.Register(r.Context(), inbound.RegisterCommand{
 		Name:     request.Name,
 		Email:    request.Email,
+		Phone:    request.Phone,
 		Password: request.Password,
 		Role:     domain.Role(request.Role),
 	})
@@ -76,7 +71,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var request loginRequest
-	if err := decodeJSON(w, r, &request); err != nil {
+	if err := decodeJSON(w, r, &request, "email", "password"); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
@@ -98,7 +93,9 @@ func (h *AuthHandler) writeAuthError(w http.ResponseWriter, err error, login boo
 	case errors.Is(err, domain.ErrInvalidCredentials):
 		writeError(w, http.StatusUnauthorized, "invalid email or password")
 	case errors.Is(err, domain.ErrEmailAlreadyExists):
-		writeError(w, http.StatusConflict, "email already registered")
+		writeCodeError(w, http.StatusConflict, "EMAIL_ALREADY_EXISTS", "email already registered")
+	case errors.Is(err, domain.ErrUserNotFound):
+		writeError(w, http.StatusNotFound, "user not found")
 	case errors.Is(err, domain.ErrInvalidInput), errors.Is(err, domain.ErrInvalidRole):
 		writeError(w, http.StatusBadRequest, err.Error())
 	default:
@@ -110,37 +107,46 @@ func (h *AuthHandler) writeAuthError(w http.ResponseWriter, err error, login boo
 func toAuthResponse(result inbound.AuthResult) authResponse {
 	return authResponse{
 		AccessToken: result.AccessToken,
-		User: userOutput{
-			ID:        result.User.ID,
-			Name:      result.User.Name,
-			Email:     result.User.Email,
-			Role:      string(result.User.Role),
-			CreatedAt: result.User.CreatedAt,
-		},
+		User:        toUserOutput(result.User),
 	}
 }
 
-func decodeJSON(w http.ResponseWriter, r *http.Request, target any) error {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
-		return err
-	}
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return errors.New("request body must contain one JSON value")
-	}
-	return nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(value); err != nil {
-		slog.Error("encoding HTTP response", "error", err)
+func toUserOutput(user domain.User) userOutput {
+	return userOutput{
+		ID: user.ID, Name: user.Name, Email: user.Email, Phone: user.Phone,
+		Role: string(user.Role), CreatedAt: user.CreatedAt,
 	}
 }
 
-func writeError(w http.ResponseWriter, status int, message string) {
-	writeJSON(w, status, errorResponse{Message: message})
+func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	user, err := h.useCase.GetProfile(r.Context(), principal.UserID)
+	if err != nil {
+		writeUseCaseError(w, h.logger, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toUserOutput(user))
+}
+
+func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var command inbound.ProfileCommand
+	if err := decodeJSON(w, r, &command); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	user, err := h.useCase.UpdateProfile(r.Context(), principal.UserID, command)
+	if err != nil {
+		h.writeAuthError(w, err, false)
+		return
+	}
+	writeJSON(w, http.StatusOK, toUserOutput(user))
 }

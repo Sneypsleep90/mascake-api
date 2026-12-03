@@ -10,6 +10,7 @@ import (
 type RegisterCommand struct {
 	Name     string
 	Email    string
+	Phone    string
 	Password string
 	Role     domain.Role
 }
@@ -27,6 +28,14 @@ type AuthResult struct {
 type AuthUseCase interface {
 	Register(ctx context.Context, command RegisterCommand) (AuthResult, error)
 	Login(ctx context.Context, command LoginCommand) (AuthResult, error)
+	GetProfile(ctx context.Context, id uuid.UUID) (domain.User, error)
+	UpdateProfile(ctx context.Context, id uuid.UUID, command ProfileCommand) (domain.User, error)
+}
+
+type ProfileCommand struct {
+	Name  *string `json:"name"`
+	Email *string `json:"email"`
+	Phone *string `json:"phone"`
 }
 
 type CreateCakeCommand struct {

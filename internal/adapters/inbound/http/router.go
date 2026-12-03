@@ -18,12 +18,22 @@ func NewRouter(
 	cakeUseCase inbound.CakeUseCase,
 	orderUseCase inbound.OrderUseCase,
 	tokens outbound.TokenService,
+	shopUseCase inbound.ShopUseCase,
+	uploadsDir string,
 ) http.Handler {
 	router := chi.NewRouter()
 	router.Use(middleware.RequestID)
 	router.Use(middleware.RealIP)
 	router.Use(middleware.Recoverer)
 	router.Use(requestLogger(logger))
+	router.Use(middleware.Timeout(30 * time.Second))
+	router.NotFound(func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusNotFound, "route not found")
+	})
+	router.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+	})
+	router.Get("/uploads/{name}", (&ImageHandler{directory: uploadsDir}).Serve)
 
 	router.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -33,6 +43,12 @@ func NewRouter(
 	cakeHandler := NewCakeHandler(cakeUseCase, logger)
 	orderHandler := NewOrderHandler(orderUseCase, logger)
 	router.Route("/api/v1", func(api chi.Router) {
+		registerShopRoutes(api, shopUseCase, tokens, logger, uploadsDir)
+		api.Group(func(profile chi.Router) {
+			profile.Use(Authenticate(tokens))
+			profile.Get("/me", authHandler.GetProfile)
+			profile.Patch("/me", authHandler.UpdateProfile)
+		})
 		api.Route("/auth", func(auth chi.Router) {
 			auth.Post("/register", authHandler.Register)
 			auth.Post("/login", authHandler.Login)

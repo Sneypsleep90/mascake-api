@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	httpadapter "github.com/Sneypsleep90/mascake-api/internal/adapters/inbound/http"
 	"github.com/Sneypsleep90/mascake-api/internal/adapters/outbound/postgres"
@@ -17,6 +18,7 @@ import (
 	"github.com/Sneypsleep90/mascake-api/internal/application/auth"
 	"github.com/Sneypsleep90/mascake-api/internal/application/cakes"
 	"github.com/Sneypsleep90/mascake-api/internal/application/orders"
+	"github.com/Sneypsleep90/mascake-api/internal/application/shop"
 	"github.com/Sneypsleep90/mascake-api/internal/config"
 )
 
@@ -42,6 +44,9 @@ func run(cfg config.Config, logger *slog.Logger) error {
 		return err
 	}
 	defer pool.Close()
+	if err := os.MkdirAll(cfg.UploadsDir, 0o750); err != nil {
+		return err
+	}
 
 	tokens, err := security.NewJWTTokenService(cfg.JWTSecret, cfg.JWTAccessTTL)
 	if err != nil {
@@ -54,12 +59,15 @@ func run(cfg config.Config, logger *slog.Logger) error {
 	authUseCase := auth.NewService(users, passwordHasher, tokens)
 	cakeUseCase := cakes.NewService(cakeRepository, users)
 	orderUseCase := orders.NewService(orderRepository, cakeRepository, users)
-	router := httpadapter.NewRouter(logger, authUseCase, cakeUseCase, orderUseCase, tokens)
+	shopUseCase := shop.NewService(postgres.NewShopRepository(pool))
+	router := httpadapter.NewRouter(logger, authUseCase, cakeUseCase, orderUseCase, tokens, shopUseCase, cfg.UploadsDir)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           router,
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 

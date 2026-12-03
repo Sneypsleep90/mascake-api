@@ -11,6 +11,7 @@ type UserRepository interface {
 	Create(ctx context.Context, user domain.User) (domain.User, error)
 	GetByEmail(ctx context.Context, email string) (domain.User, error)
 	GetByID(ctx context.Context, id uuid.UUID) (domain.User, error)
+	UpdateProfile(ctx context.Context, user domain.User) (domain.User, error)
 }
 
 type CakeRepository interface {
