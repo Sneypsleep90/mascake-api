@@ -1,3 +1,12 @@
+x-app: &app
+  build: .
+  image: mascake-api:local
+  environment: &app-environment
+    DATABASE_URL: postgres://mascake:mascake@postgres:5432/mascake?sslmode=disable
+    JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env to at least 32 random bytes}
+    JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -17,5 +26,48 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    <<: *app
+    command: ["/app/migrate", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    volumes:
+      - mascake_uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  admin:
+    <<: *app
+    profiles: ["tools"]
+    command: ["/app/admin"]
+    environment:
+      <<: *app-environment
+      ADMIN_NAME: ${ADMIN_NAME:-Administrator}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_PHONE: ${ADMIN_PHONE:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  seed:
+    <<: *app
+    profiles: ["tools"]
+    command: ["/app/seed"]
+    volumes:
+      - mascake_uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   mascake_postgres_data:
+  mascake_uploads:

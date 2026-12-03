@@ -1,0 +1,3918 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MAS Cake Android API contract",
+    "version": "1.1.0",
+    "description": "Контракт MAS Cake, backend 2026-12-03: идемпотентное создание товара, RFC3339 dateTime/Europe/Moscow, saleUnit в снимке заказа, серверный quote и подтверждение суммы. Legacy marketplace не включён. UTF-8 JSON, деньги — целые RUB; неизвестные поля и null в запросах отклоняются. Новые заказы требуют quoteId, успешные старые повторы без него поддерживаются. Подробности: docs/ANDROID_QA_FIXES_CONTRACT.md. Оплата, push, refresh/logout и бронирование слотов отсутствуют."
+  },
+  "servers": [
+    {
+      "url": "http://10.0.2.2:8080",
+      "description": "Android эмулятор, локальный debug"
+    },
+    {
+      "url": "http://localhost:8080",
+      "description": "Локальные инструменты на компьютере"
+    },
+    {
+      "url": "http://{host}:{port}",
+      "description": "Телефон: заменить host на LAN IP компьютера; только debug HTTP",
+      "variables": {
+        "host": {
+          "default": "192.168.1.42",
+          "description": "Пример, не фактический адрес сервера"
+        },
+        "port": {
+          "default": "8080"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Авторизация",
+      "description": "Регистрация CUSTOMER и вход существующих аккаунтов."
+    },
+    {
+      "name": "Профиль",
+      "description": "Текущий пользователь по JWT."
+    },
+    {
+      "name": "Каталог",
+      "description": "Публичные серверные карточки."
+    },
+    {
+      "name": "Настройки",
+      "description": "Условия кондитерской."
+    },
+    {
+      "name": "Заказы",
+      "description": "Оформление и история авторизованного CUSTOMER."
+    },
+    {
+      "name": "Админ торты",
+      "description": "Каталог, остатки, доступность, акции и фото; только ADMIN."
+    },
+    {
+      "name": "Админ настройки",
+      "description": "Настройки магазина; только ADMIN."
+    },
+    {
+      "name": "Админ заказы",
+      "description": "Все заказы магазина и переходы статусов; только ADMIN."
+    },
+    {
+      "name": "Админ аналитика",
+      "description": "Покупатели и серверные агрегаты; только ADMIN."
+    },
+    {
+      "name": "Изображения",
+      "description": "Публичная выдача фото."
+    },
+    {
+      "name": "Сервис",
+      "description": "Диагностика доступности HTTP."
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Проверить доступность HTTP сервера",
+        "tags": [
+          "Сервис"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Health"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "optional"
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "registerCustomer",
+        "summary": "Зарегистрировать покупателя",
+        "tags": [
+          "Авторизация"
+        ],
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Auth"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/EmailConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/Register"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Войти покупателем или администратором",
+        "tags": [
+          "Авторизация"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Auth"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "description": "Неверный email или пароль; показать ошибку формы.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/InvalidCredentials"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "description": "Неверные учётные данные возвращают 401. Не путать с истечением уже сохранённой сессии.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/Login"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getProfile",
+        "summary": "Получить текущего пользователя",
+        "tags": [
+          "Профиль"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/User"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "AUTHENTICATED",
+        "description": "Ответ — User без оболочки user. Идентификатор берётся из JWT."
+      },
+      "patch": {
+        "operationId": "updateProfile",
+        "summary": "Обновить имя, телефон или email",
+        "tags": [
+          "Профиль"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/User"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/EmailConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "AUTHENTICATED",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatch"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/ProfilePatch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/cakes": {
+      "get": {
+        "operationId": "listCakes",
+        "summary": "Получить каталог",
+        "tags": [
+          "Каталог"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Cake"
+                  }
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cakes"
+                  },
+                  "empty": {
+                    "$ref": "#/components/examples/EmptyList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "description": "Плоский массив, не {items,total}. Включает недоступные и закончившиеся карточки; удалённые не возвращаются.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Query"
+          },
+          {
+            "$ref": "#/components/parameters/Category"
+          },
+          {
+            "$ref": "#/components/parameters/Tag"
+          },
+          {
+            "$ref": "#/components/parameters/OnPromo"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/cakes/{cakeId}": {
+      "get": {
+        "operationId": "getCake",
+        "summary": "Получить карточку торта",
+        "tags": [
+          "Каталог"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cake"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cake"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "available-not-called",
+        "description": "Маршрут есть в Android API-интерфейсе; текущий экран получает карточку из загруженного каталога.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CakeId"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/settings": {
+      "get": {
+        "operationId": "getBusinessSettings",
+        "summary": "Получить условия магазина",
+        "tags": [
+          "Настройки"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSettings"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/BusinessSettings"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required"
+      }
+    },
+    "/api/v1/shop/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "summary": "Оформить заказ с серверным расчётом",
+        "tags": [
+          "Заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Созданный либо ранее созданный с этим ключом заказ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "description": "QUOTE_NOT_FOUND для отсутствующего/чужого quote; RESOURCE_NOT_FOUND для удалённой/отсутствующей карточки.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "quote": {
+                    "$ref": "#/components/examples/QuoteNotFound"
+                  },
+                  "cake": {
+                    "$ref": "#/components/examples/NotFound"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/CheckoutConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "CUSTOMER",
+        "description": "Новый заказ требует quoteId, связанный с CUSTOMER и точным содержимым. Под блокировками сервер перепроверяет срок, дату, цены/снимок, суммы и остаток. Изменившийся расчёт: 409 QUOTE_CHANGED, без заказа/списания. Идемпотентный успех разрешается раньше срока quote/даты/проверки stock: 201 с тем же ID, снимком и суммами, текущим статусом. Старые успешные повторы без quoteId и с текстовой датой поддерживаются с исходным хешем. При неизвестном исходе сохранять прежний ключ и тело.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutSubmission"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/Checkout"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/orders/my": {
+      "get": {
+        "operationId": "listMyOrders",
+        "summary": "Получить только мои заказы",
+        "tags": [
+          "Заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Orders"
+                  },
+                  "empty": {
+                    "$ref": "#/components/examples/EmptyList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "CUSTOMER",
+        "description": "Покупатель определяется по JWT, не по телефону. Новые первыми, затем ID по убыванию.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderStatus"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/orders/{orderId}": {
+      "get": {
+        "operationId": "getMyOrder",
+        "summary": "Получить собственный заказ",
+        "tags": [
+          "Заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "CUSTOMER",
+        "description": "Чужой заказ скрывается ответом 404.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/cakes": {
+      "get": {
+        "operationId": "listAdminCakes",
+        "summary": "Получить каталог администратора",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Cake"
+                  }
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cakes"
+                  },
+                  "empty": {
+                    "$ref": "#/components/examples/EmptyList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Query"
+          },
+          {
+            "$ref": "#/components/parameters/Category"
+          },
+          {
+            "$ref": "#/components/parameters/Tag"
+          },
+          {
+            "$ref": "#/components/parameters/OnPromo"
+          },
+          {
+            "$ref": "#/components/parameters/Sort"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createCake",
+        "summary": "Создать торт",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Исходный сохранённый результат создания, включая повтор после редактирования/удаления карточки.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cake"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cake"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/IdempotencyConflict"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Только ADMIN. Нужен Idempotency-Key; одинаковое декодированное тело того же actor/operation/key возвращает исходный Cake с 201. Параллельные повторы не создают дубли. Карточка и результат пишутся одной транзакцией. Другое тело с занятым ключом: 409 IDEMPOTENCY_CONFLICT. UUID создаёт сервер; клиентские id/imagePath запрещены.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CakeWrite"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/CakeWrite"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/cakes/{cakeId}": {
+      "get": {
+        "operationId": "getAdminCake",
+        "summary": "Получить карточку для редактирования",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cake"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cake"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "available-not-called",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CakeId"
+          }
+        ]
+      },
+      "put": {
+        "operationId": "replaceCake",
+        "summary": "Заменить редактируемые поля карточки",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cake"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cake"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Полная запись, включая явно переданный stock. Не использовать для переключения одного флага.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CakeWrite"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/CakeWrite"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CakeId"
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchCake",
+        "summary": "Изменить остаток, доступность или акцию",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cake"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Cake"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Пример {available:false}. Прочие поля и stock сохраняются, если не переданы явно. Включение available не пополняет остаток.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CakePatch"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/CakePatch"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CakeId"
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "deleteCake",
+        "summary": "Удалить торт из каталога",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Удалён из каталога. Тела ответа нет; история заказов сохранена."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Мягкое удаление; физическая строка остаётся для исторических заказов. Повторное удаление — 404.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CakeId"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/images": {
+      "post": {
+        "operationId": "uploadCakeImage",
+        "summary": "Загрузить фотографию торта",
+        "tags": [
+          "Админ торты"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageUploadResponse"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/ImageUpload"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Поле file; проверяется содержимое JPEG/PNG, максимум 5 MiB и 25 млн пикселей. После загрузки записать imageUrl отдельным POST/PUT торта; локальные пути не передавать.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageUploadRequest"
+              },
+              "encoding": {
+                "file": {
+                  "contentType": "image/jpeg, image/png"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/admin/settings": {
+      "get": {
+        "operationId": "getAdminBusinessSettings",
+        "summary": "Получить настройки для администратора",
+        "tags": [
+          "Админ настройки"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSettings"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/BusinessSettings"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "available-not-called",
+        "x-required-role": "ADMIN",
+        "description": "Текущее приложение читает те же бизнес-настройки через публичный GET /api/v1/shop/settings."
+      },
+      "put": {
+        "operationId": "replaceBusinessSettings",
+        "summary": "Сохранить бизнес-настройки",
+        "tags": [
+          "Админ настройки"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessSettings"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/BusinessSettings"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessSettingsWrite"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/BusinessSettings"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shop/admin/orders": {
+      "get": {
+        "operationId": "listAdminOrders",
+        "summary": "Получить заказы магазина",
+        "tags": [
+          "Админ заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Orders"
+                  },
+                  "empty": {
+                    "$ref": "#/components/examples/EmptyList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderStatus"
+          },
+          {
+            "$ref": "#/components/parameters/From"
+          },
+          {
+            "$ref": "#/components/parameters/To"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/orders/{orderId}": {
+      "get": {
+        "operationId": "getAdminOrder",
+        "summary": "Получить любой заказ магазина",
+        "tags": [
+          "Админ заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "available-not-called",
+        "x-required-role": "ADMIN",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/orders/{orderId}/status": {
+      "patch": {
+        "operationId": "changeOrderStatus",
+        "summary": "Изменить статус заказа",
+        "tags": [
+          "Админ заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Order"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/StatusConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Доставка NEW→PREPARING→OUT_FOR_DELIVERY→COMPLETED; самовывоз NEW→PREPARING→COMPLETED. Любой активный →CANCELLED. Повтор того же статуса возвращает 200 без изменений. Отмена возвращает stock один раз, не включает карточку обратно и не снимает deleted. Клиент stock не восстанавливает.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusPatch"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/StatusPatch"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OrderId"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/customers": {
+      "get": {
+        "operationId": "listCustomers",
+        "summary": "Получить покупателей и их агрегаты",
+        "tags": [
+          "Админ аналитика"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CustomerSummary"
+                  }
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Customers"
+                  },
+                  "empty": {
+                    "$ref": "#/components/examples/EmptyList"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Все зарегистрированные CUSTOMER, включая не оформивших заказ. Порядок — ordersCount по убыванию, затем UUID.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/admin/analytics": {
+      "get": {
+        "operationId": "getAnalytics",
+        "summary": "Получить аналитику магазина",
+        "tags": [
+          "Админ аналитика"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analytics"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Analytics"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "x-required-role": "ADMIN",
+        "description": "Дни Europe/Moscow; семь дней включая текущий, по возрастанию даты. Выручка — неотменённые заказы с доставкой, а не подтверждённые платежи. ordersByStatus — за всё время. BestSellers — до пяти за всё время, без CANCELLED."
+      }
+    },
+    "/uploads/{filename}": {
+      "get": {
+        "operationId": "getUploadedImage",
+        "summary": "Получить загруженную фотографию",
+        "tags": [
+          "Изображения"
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Бинарное изображение. URL публичный.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "public, max-age=31536000, immutable"
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        },
+        "x-backend-status": "implemented",
+        "x-android-usage": "image-loader",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "description": "UUID с расширением .jpg или .png из ответа загрузки.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F-]{36}\\.(jpg|png)$"
+            },
+            "example": "33333333-3333-4333-8333-333333333333.jpg"
+          }
+        ]
+      }
+    },
+    "/api/v1/shop/orders/quote": {
+      "post": {
+        "operationId": "quoteOrder",
+        "summary": "Рассчитать заказ до подтверждения",
+        "tags": [
+          "Заказы"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-required-role": "CUSTOMER",
+        "x-backend-status": "implemented",
+        "x-android-usage": "required",
+        "description": "Сохраняет quote на 15 минут для CUSTOMER и полного тела. Общий расчёт с оформлением, согласованный снимок настроек/карточек. Не создаёт заказ, не меняет и не резервирует stock/цену/слоты. Повтор выдаёт новый quote; Idempotency-Key не нужен.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteRequest"
+              },
+              "examples": {
+                "example": {
+                  "$ref": "#/components/examples/QuoteRequest"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Сохранённый расчёт, expiresAt UTC; серверное время должно быть строго меньше срока.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                },
+                "examples": {
+                  "example": {
+                    "$ref": "#/components/examples/Quote"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/CheckoutConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/Internal"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Authorization: Bearer <accessToken>. Access TTL по умолчанию 15 минут; после 401 нужен вход. ADMIN определяется серверной ролью, не кнопкой интерфейса."
+      }
+    },
+    "schemas": {
+      "UUID": {
+        "type": "string",
+        "description": "UUID, отличный от нулевого.",
+        "format": "uuid",
+        "not": {
+          "enum": [
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        }
+      },
+      "MoneyRub": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 0,
+        "description": "Целые рубли RUB; Kotlin Long."
+      },
+      "OrderId": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "description": "Числовой ID заказа; Kotlin Long. Выдаётся сервером."
+      },
+      "OrderStatus": {
+        "type": "string",
+        "description": "Статус заказа магазина. Статусы marketplace ACCEPTED/REJECTED здесь не используются.",
+        "enum": [
+          "NEW",
+          "PREPARING",
+          "OUT_FOR_DELIVERY",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      "Category": {
+        "type": "string",
+        "enum": [
+          "WEDDING",
+          "BIRTHDAY",
+          "USUAL"
+        ]
+      },
+      "CakeTag": {
+        "type": "string",
+        "enum": [
+          "CHOCOLATE",
+          "FRUIT",
+          "BESTSELLER"
+        ]
+      },
+      "UserRole": {
+        "type": "string",
+        "description": "В магазине используются CUSTOMER и ADMIN. SELLER оставлен сервером для старого marketplace и не имеет доступа к admin.",
+        "enum": [
+          "CUSTOMER",
+          "ADMIN",
+          "SELLER"
+        ]
+      },
+      "Phone": {
+        "type": "string",
+        "description": "10–15 ASCII-цифр. Допустимы пробел, +, (, ), -, точка. Максимум 50 байт UTF-8.",
+        "maxLength": 50,
+        "x-max-utf8-bytes": 50,
+        "minLength": 10,
+        "pattern": "^(?=(?:[^0-9]*[0-9]){10,15}[^0-9]*$)[0-9+(). -]+$",
+        "example": "+7 999 123-45-67"
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Имя пользователя. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "email": {
+            "type": "string",
+            "description": "Нормализованный уникальный email. Максимум 254 байт UTF-8.",
+            "maxLength": 254,
+            "x-max-utf8-bytes": 254,
+            "format": "email"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Номер либо пустая строка у старого аккаунта/ADMIN без телефона."
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Дата создания аккаунта RFC3339, в отличие от createdAt заказа.",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "role",
+          "createdAt"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Имя, пробелы по краям удаляются. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "email": {
+            "type": "string",
+            "description": "Обязателен. Пробелы по краям удаляются, регистр приводится к нижнему. Максимум 254 байт UTF-8.",
+            "maxLength": 254,
+            "x-max-utf8-bytes": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Минимум 8 Unicode-символов, максимум 72 байта UTF-8. Не обрезается и не нормализуется. Максимум 72 байт UTF-8.",
+            "maxLength": 72,
+            "x-max-utf8-bytes": 72,
+            "minLength": 8,
+            "writeOnly": true
+          },
+          "phone": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Phone"
+              },
+              {
+                "type": "string",
+                "enum": [
+                  ""
+                ]
+              }
+            ],
+            "description": "Backend допускает отсутствие/пустую строку; Android всегда передаёт заполненный телефон."
+          },
+          "role": {
+            "type": "string",
+            "description": "В публичной регистрации приложения только CUSTOMER. Сервер дополнительно принимает SELLER для marketplace; ADMIN запрещён.",
+            "enum": [
+              "CUSTOMER"
+            ],
+            "default": "CUSTOMER"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Email аккаунта. Максимум 254 байт UTF-8.",
+            "maxLength": 254,
+            "x-max-utf8-bytes": 254,
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "Android проверяет минимум 8 Unicode-символов и максимум 72 байта UTF-8; сервер сравнивает с сохранённым bcrypt hash.",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT access token. Не выводить в логи.",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "accessToken",
+          "user"
+        ]
+      },
+      "ProfilePatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Новое имя; отсутствие означает сохранить текущее. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "email": {
+            "type": "string",
+            "description": "Новый уникальный email; отсутствие означает сохранить текущий. Максимум 254 байт UTF-8.",
+            "maxLength": 254,
+            "x-max-utf8-bytes": 254,
+            "format": "email"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Непустое подмножество name/email/phone. null не используется. Роль и пароль менять нельзя. Очистка телефона пустой строкой сейчас не поддерживается."
+      },
+      "CakeWrite": {
+        "type": "object",
+        "properties": {
+          "nameEn": {
+            "type": "string",
+            "description": "Английское название. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "nameRu": {
+            "type": "string",
+            "description": "Русское название. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "pricePerKg": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "Цена за 1 кг, а при isPerPiece=true — за одну штуку. Целые RUB."
+          },
+          "imageKey": {
+            "type": "string",
+            "description": "Ключ встроенного drawable. Может быть пустым. Максимум 100 байт UTF-8.",
+            "maxLength": 100,
+            "x-max-utf8-bytes": 100,
+            "pattern": "^[a-zA-Z0-9_-]{0,100}$",
+            "default": ""
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "Пустая строка, абсолютный HTTP(S) URL без credentials либо /uploads/<UUID>.jpg|png. Имеет приоритет над imageKey. Максимум 2048 байт UTF-8.",
+            "maxLength": 2048,
+            "x-max-utf8-bytes": 2048,
+            "default": ""
+          },
+          "descEn": {
+            "type": "string",
+            "description": "Английское описание. Максимум 20000 байт UTF-8.",
+            "maxLength": 20000,
+            "x-max-utf8-bytes": 20000,
+            "default": ""
+          },
+          "descRu": {
+            "type": "string",
+            "description": "Русское описание. Максимум 20000 байт UTF-8.",
+            "maxLength": 20000,
+            "x-max-utf8-bytes": 20000,
+            "default": ""
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CakeTag"
+            },
+            "maxItems": 3,
+            "uniqueItems": true,
+            "default": []
+          },
+          "isPerPiece": {
+            "type": "boolean",
+            "default": false
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Ручная доступность. Включение не увеличивает stock.",
+            "default": false
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Число экземпляров, а не килограммов.",
+            "default": 0
+          },
+          "onPromo": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "nameEn",
+          "nameRu",
+          "category",
+          "pricePerKg"
+        ],
+        "additionalProperties": false,
+        "description": "POST создаёт, PUT заменяет редактируемые поля. Android явно передаёт все поля, включая stock, available, isPerPiece, onPromo и tags. id не передаётся. Пропущенные числовые/boolean поля текущий Go decoder обнуляет, поэтому при PUT их нельзя опускать."
+      },
+      "Cake": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "nameEn": {
+            "type": "string",
+            "description": "Английское название. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "nameRu": {
+            "type": "string",
+            "description": "Русское название. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "pricePerKg": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "Цена за 1 кг, а при isPerPiece=true — за одну штуку. Целые RUB."
+          },
+          "imageKey": {
+            "type": "string",
+            "description": "Ключ встроенного drawable. Может быть пустым. Максимум 100 байт UTF-8.",
+            "maxLength": 100,
+            "x-max-utf8-bytes": 100,
+            "pattern": "^[a-zA-Z0-9_-]{0,100}$"
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "Пустая строка, абсолютный HTTP(S) URL без credentials либо /uploads/<UUID>.jpg|png. Имеет приоритет над imageKey. Максимум 2048 байт UTF-8.",
+            "maxLength": 2048,
+            "x-max-utf8-bytes": 2048
+          },
+          "descEn": {
+            "type": "string",
+            "description": "Английское описание. Максимум 20000 байт UTF-8.",
+            "maxLength": 20000,
+            "x-max-utf8-bytes": 20000
+          },
+          "descRu": {
+            "type": "string",
+            "description": "Русское описание. Максимум 20000 байт UTF-8.",
+            "maxLength": 20000,
+            "x-max-utf8-bytes": 20000
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CakeTag"
+            },
+            "maxItems": 3,
+            "uniqueItems": true
+          },
+          "isPerPiece": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Ручная доступность. Включение не увеличивает stock."
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "description": "Число экземпляров, а не килограммов."
+          },
+          "onPromo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nameEn",
+          "nameRu",
+          "category",
+          "pricePerKg",
+          "imageKey",
+          "imageUrl",
+          "descEn",
+          "descRu",
+          "tags",
+          "isPerPiece",
+          "available",
+          "stock",
+          "onPromo"
+        ],
+        "description": "Полная карточка. Заказ разрешён только при available=true и stock>0. Недоступные и закончившиеся карточки остаются в каталоге; удалённые исключаются."
+      },
+      "CakePatch": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "onPromo": {
+            "type": "boolean"
+          },
+          "stock": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1,
+        "description": "Непустое подмножество полей. Для переключателей отправляется только одно поле; отсутствующие сохраняются. null не использовать."
+      },
+      "BusinessSettings": {
+        "type": "object",
+        "properties": {
+          "promoEnabled": {
+            "type": "boolean"
+          },
+          "discountPercent": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "deliveryFee": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "freeDeliveryFrom": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "openTime": {
+            "type": "string",
+            "description": "HH:mm в Europe/Moscow. Новый dateTime проверяется в [openTime, closeTime). Ночной интервал не поддерживается.",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "09:00"
+          },
+          "closeTime": {
+            "type": "string",
+            "description": "HH:mm в Europe/Moscow. Новый dateTime проверяется в [openTime, closeTime). Ночной интервал не поддерживается.",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "21:00"
+          },
+          "contactPhone": {
+            "$ref": "#/components/schemas/Phone"
+          }
+        },
+        "required": [
+          "promoEnabled",
+          "discountPercent",
+          "deliveryFee",
+          "freeDeliveryFrom",
+          "openTime",
+          "closeTime",
+          "contactPhone"
+        ]
+      },
+      "CartItemInput": {
+        "type": "object",
+        "properties": {
+          "cakeId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double",
+            "enum": [
+              1,
+              1.5,
+              2
+            ],
+            "description": "Для штучного торта Android отправляет 1; сервер нормализует сохранённый вес к 1."
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "cakeId",
+          "weightKg",
+          "quantity"
+        ],
+        "additionalProperties": false
+      },
+      "CheckoutFields": {
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string",
+            "description": "Имя получателя; не источник identity пользователя. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "isDelivery": {
+            "type": "boolean",
+            "description": "true — доставка; false — самовывоз."
+          },
+          "address": {
+            "type": "string",
+            "description": "Обязателен при доставке. При самовывозе сервер сохраняет пустую строку. Максимум 2000 байт UTF-8.",
+            "maxLength": 2000,
+            "x-max-utf8-bytes": 2000,
+            "default": ""
+          },
+          "dateTime": {
+            "type": "string",
+            "description": "Новые запросы: RFC3339 с явным смещением (Z допустим), строго будущее время в [openTime, closeTime) по Europe/Moscow. Дробные секунды — 1–9 цифр через точку. Максимум 200 байт UTF-8.",
+            "maxLength": 200,
+            "x-max-utf8-bytes": 200,
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$",
+            "format": "date-time"
+          },
+          "specialRequest": {
+            "type": "string",
+            "description": "Пожелания. Максимум 5000 байт UTF-8.",
+            "maxLength": 5000,
+            "x-max-utf8-bytes": 5000,
+            "default": ""
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "customerName",
+          "phone",
+          "isDelivery",
+          "dateTime",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string",
+            "description": "Имя получателя; не источник identity пользователя. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "isDelivery": {
+            "type": "boolean",
+            "description": "true — доставка; false — самовывоз."
+          },
+          "address": {
+            "type": "string",
+            "description": "Обязателен при доставке. При самовывозе сервер сохраняет пустую строку. Максимум 2000 байт UTF-8.",
+            "maxLength": 2000,
+            "x-max-utf8-bytes": 2000,
+            "default": ""
+          },
+          "dateTime": {
+            "type": "string",
+            "description": "Новые запросы: RFC3339 с явным смещением (Z допустим), строго будущее время в [openTime, closeTime) по Europe/Moscow. Дробные секунды — 1–9 цифр через точку. Максимум 200 байт UTF-8.",
+            "maxLength": 200,
+            "x-max-utf8-bytes": 200,
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$",
+            "format": "date-time"
+          },
+          "specialRequest": {
+            "type": "string",
+            "description": "Пожелания. Максимум 5000 байт UTF-8.",
+            "maxLength": 5000,
+            "x-max-utf8-bytes": 5000,
+            "default": ""
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "quoteId": {
+            "$ref": "#/components/schemas/UUID"
+          }
+        },
+        "required": [
+          "customerName",
+          "phone",
+          "isDelivery",
+          "dateTime",
+          "items",
+          "quoteId"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "isDelivery": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "isDelivery",
+              "address"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "isDelivery": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "isDelivery"
+            ]
+          }
+        ],
+        "description": "Новый заказ: точное содержимое QuoteRequest + quoteId. Только CUSTOMER, обязательный Idempotency-Key. Суммы и цены клиентом не передаются."
+      },
+      "OrderItem": {
+        "type": "object",
+        "properties": {
+          "cakeId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Английское название на момент заказа; поле называется name, не nameEn."
+          },
+          "nameRu": {
+            "type": "string",
+            "description": "Русское название на момент заказа."
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double",
+            "enum": [
+              1,
+              1.5,
+              2
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "unitPrice": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "За выбранный вес одного экземпляра, до скидки. Сумма строки = unitPrice * quantity."
+          },
+          "saleUnit": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "KG",
+              "PIECE",
+              null
+            ],
+            "description": "Снимок единицы: KG/PIECE для новых заказов, null для старой недостоверной единицы. Не выводить из текущей карточки или weightKg."
+          }
+        },
+        "required": [
+          "cakeId",
+          "name",
+          "nameRu",
+          "weightKg",
+          "quantity",
+          "unitPrice",
+          "saleUnit"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/OrderId"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "isDelivery": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "dateTime": {
+            "type": "string",
+            "description": "Новые заказы: нормализованный RFC3339 Europe/Moscow; исторические заказы возвращают исходный свободный текст. Всегда string, старый текст не приводится к timestamp."
+          },
+          "specialRequest": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "subtotal": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "deliveryFee": {
+            "$ref": "#/components/schemas/MoneyRub"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/MoneyRub"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyRub"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Unix epoch в миллисекундах, не RFC3339 и не секунды."
+          }
+        },
+        "required": [
+          "id",
+          "customerName",
+          "phone",
+          "isDelivery",
+          "address",
+          "dateTime",
+          "specialRequest",
+          "items",
+          "subtotal",
+          "deliveryFee",
+          "discount",
+          "total",
+          "status",
+          "createdAt"
+        ],
+        "description": "Серверные суммы и snapshot позиций. total = subtotal + deliveryFee - discount. Изменение/удаление карточки не переписывает заказ. saleUnit, оба названия и цена читаются из снимка; legacy saleUnit=null."
+      },
+      "StatusPatch": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "ImageUploadRequest": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "JPEG или PNG, максимум 5 MiB (5242880 байт), не более 25000000 пикселей."
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "ImageUploadResponse": {
+        "type": "object",
+        "properties": {
+          "imageUrl": {
+            "type": "string",
+            "description": "Относительный URL с корнем /uploads/. Сохранить его в CakeWrite.imageUrl.",
+            "pattern": "^/uploads/[0-9a-fA-F-]{36}\\.(jpg|png)$",
+            "example": "/uploads/33333333-3333-4333-8333-333333333333.jpg"
+          }
+        },
+        "required": [
+          "imageUrl"
+        ]
+      },
+      "CustomerSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Может быть пустым."
+          },
+          "ordersCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Все заказы клиента, включая CANCELLED."
+          },
+          "totalSpent": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Сумма total всех неотменённых заказов. Не является подтверждённой оплатой."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "ordersCount",
+          "totalSpent"
+        ]
+      },
+      "RevenueDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Календарный день Europe/Moscow.",
+            "format": "date"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/MoneyRub"
+          }
+        },
+        "required": [
+          "date",
+          "revenue"
+        ]
+      },
+      "BestSeller": {
+        "type": "object",
+        "properties": {
+          "cakeId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "nameRu": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Проданные экземпляры всех неотменённых заказов за всё время."
+          }
+        },
+        "required": [
+          "cakeId",
+          "nameEn",
+          "nameRu",
+          "quantity"
+        ]
+      },
+      "OrdersByStatus": {
+        "type": "object",
+        "properties": {
+          "NEW": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Неотрицательный счётчик int64."
+          },
+          "PREPARING": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Неотрицательный счётчик int64."
+          },
+          "OUT_FOR_DELIVERY": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Неотрицательный счётчик int64."
+          },
+          "COMPLETED": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Неотрицательный счётчик int64."
+          },
+          "CANCELLED": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Неотрицательный счётчик int64."
+          }
+        },
+        "required": [
+          "NEW",
+          "PREPARING",
+          "OUT_FOR_DELIVERY",
+          "COMPLETED",
+          "CANCELLED"
+        ],
+        "additionalProperties": false
+      },
+      "Analytics": {
+        "type": "object",
+        "properties": {
+          "todayRevenue": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Сумма неотменённых заказов с доставкой за сегодня по Europe/Moscow."
+          },
+          "weekRevenue": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Сумма revenueLast7Days, включая сегодня."
+          },
+          "ordersByStatus": {
+            "$ref": "#/components/schemas/OrdersByStatus"
+          },
+          "revenueLast7Days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueDay"
+            },
+            "minItems": 7,
+            "maxItems": 7
+          },
+          "bestSellers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BestSeller"
+            },
+            "maxItems": 5
+          },
+          "lowStockCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Число неудалённых доступных карточек с stock 1–3."
+          },
+          "customersCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Число зарегистрированных CUSTOMER, включая пользователей без заказов."
+          }
+        },
+        "required": [
+          "todayRevenue",
+          "weekRevenue",
+          "ordersByStatus",
+          "revenueLast7Days",
+          "bestSellers",
+          "lowStockCount",
+          "customersCount"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Понятное сообщение; прежние сообщения конфликтов заказа сохранены для совместимости."
+          },
+          "code": {
+            "type": "string",
+            "description": "Стабильный машинный код; см. ANDROID_QA_FIXES_CONTRACT.md.",
+            "enum": [
+              "INVALID_REQUEST",
+              "INVALID_INPUT",
+              "INVALID_IDEMPOTENCY_KEY",
+              "VALIDATION_ERROR",
+              "QUOTE_REQUIRED",
+              "UNAUTHORIZED",
+              "FORBIDDEN",
+              "RESOURCE_NOT_FOUND",
+              "QUOTE_NOT_FOUND",
+              "IDEMPOTENCY_CONFLICT",
+              "QUOTE_MISMATCH",
+              "QUOTE_EXPIRED",
+              "QUOTE_CHANGED",
+              "OUT_OF_STOCK",
+              "INVALID_STATUS_TRANSITION",
+              "EMAIL_ALREADY_EXISTS",
+              "CONFLICT",
+              "METHOD_NOT_ALLOWED",
+              "PAYLOAD_TOO_LARGE",
+              "INTERNAL_ERROR"
+            ]
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "description": "Присутствует только для структурированной валидации даты."
+          }
+        },
+        "required": [
+          "message",
+          "code"
+        ],
+        "description": "JSON-ошибки обработчиков: message + code, для даты также fieldErrors. Ответы прокси/транспорта могут иметь другой формат."
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "BusinessSettingsWrite": {
+        "type": "object",
+        "properties": {
+          "promoEnabled": {
+            "type": "boolean"
+          },
+          "discountPercent": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "deliveryFee": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "freeDeliveryFrom": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "openTime": {
+            "type": "string",
+            "description": "HH:mm в Europe/Moscow. Новый dateTime проверяется в [openTime, closeTime). Ночной интервал не поддерживается.",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "09:00"
+          },
+          "closeTime": {
+            "type": "string",
+            "description": "HH:mm в Europe/Moscow. Новый dateTime проверяется в [openTime, closeTime). Ночной интервал не поддерживается.",
+            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+            "example": "21:00"
+          },
+          "contactPhone": {
+            "$ref": "#/components/schemas/Phone"
+          }
+        },
+        "required": [
+          "promoEnabled",
+          "discountPercent",
+          "deliveryFee",
+          "freeDeliveryFrom",
+          "openTime",
+          "closeTime",
+          "contactPhone"
+        ],
+        "additionalProperties": false
+      },
+      "QuoteRequest": {
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string",
+            "description": "Имя получателя; не источник identity пользователя. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "isDelivery": {
+            "type": "boolean",
+            "description": "true — доставка; false — самовывоз."
+          },
+          "address": {
+            "type": "string",
+            "description": "Обязателен при доставке. При самовывозе сервер сохраняет пустую строку. Максимум 2000 байт UTF-8.",
+            "maxLength": 2000,
+            "x-max-utf8-bytes": 2000,
+            "default": ""
+          },
+          "dateTime": {
+            "type": "string",
+            "description": "Новые запросы: RFC3339 с явным смещением (Z допустим), строго будущее время в [openTime, closeTime) по Europe/Moscow. Дробные секунды — 1–9 цифр через точку. Максимум 200 байт UTF-8.",
+            "maxLength": 200,
+            "x-max-utf8-bytes": 200,
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$",
+            "format": "date-time"
+          },
+          "specialRequest": {
+            "type": "string",
+            "description": "Пожелания. Максимум 5000 байт UTF-8.",
+            "maxLength": 5000,
+            "x-max-utf8-bytes": 5000,
+            "default": ""
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "customerName",
+          "phone",
+          "isDelivery",
+          "dateTime",
+          "items"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "isDelivery": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "isDelivery",
+              "address"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "isDelivery": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "isDelivery"
+            ]
+          }
+        ],
+        "description": "Содержимое будущего заказа. CUSTOMER из JWT. quoteId, цены и суммы не передаются. Создаёт только сохранённый расчёт; не резервирует остаток, цену или слот."
+      },
+      "LegacyCheckoutRetry": {
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string",
+            "description": "Имя получателя; не источник identity пользователя. Максимум 500 байт UTF-8.",
+            "maxLength": 500,
+            "x-max-utf8-bytes": 500,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Phone"
+          },
+          "isDelivery": {
+            "type": "boolean",
+            "description": "true — доставка; false — самовывоз."
+          },
+          "address": {
+            "type": "string",
+            "description": "Обязателен при доставке. При самовывозе сервер сохраняет пустую строку. Максимум 2000 байт UTF-8.",
+            "maxLength": 2000,
+            "x-max-utf8-bytes": 2000,
+            "default": ""
+          },
+          "dateTime": {
+            "type": "string",
+            "description": "Исходная историческая строка; только повтор уже успешного запроса, созданного до quote-протокола.",
+            "maxLength": 200,
+            "x-max-utf8-bytes": 200,
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "specialRequest": {
+            "type": "string",
+            "description": "Пожелания. Максимум 5000 байт UTF-8.",
+            "maxLength": 5000,
+            "x-max-utf8-bytes": 5000,
+            "default": ""
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "customerName",
+          "phone",
+          "isDelivery",
+          "dateTime",
+          "items"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "isDelivery": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "isDelivery",
+              "address"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "isDelivery": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "isDelivery"
+            ]
+          }
+        ],
+        "description": "Совместимость исключительно для ранее успешного Idempotency-Key этого CUSTOMER. Повторять исходное тело без quoteId. Новый заказ с таким телом отклоняется: 400 QUOTE_REQUIRED."
+      },
+      "CheckoutSubmission": {
+        "description": "Новый заказ использует CheckoutRequest. LegacyCheckoutRetry допустим лишь для уже сохранённого успешного ключа; наличие такого ключа проверяется сервером.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CheckoutRequest"
+          },
+          {
+            "$ref": "#/components/schemas/LegacyCheckoutRetry"
+          }
+        ]
+      },
+      "QuoteItem": {
+        "type": "object",
+        "properties": {
+          "cakeId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Английское название на момент заказа; поле называется name, не nameEn."
+          },
+          "nameRu": {
+            "type": "string",
+            "description": "Русское название на момент заказа."
+          },
+          "weightKg": {
+            "type": "number",
+            "format": "double",
+            "enum": [
+              1,
+              1.5,
+              2
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "unitPrice": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "За выбранный вес одного экземпляра, до скидки. Сумма строки = unitPrice * quantity."
+          },
+          "saleUnit": {
+            "type": "string",
+            "enum": [
+              "KG",
+              "PIECE"
+            ],
+            "description": "Единица будущего заказа из серверного расчёта."
+          }
+        },
+        "required": [
+          "cakeId",
+          "name",
+          "nameRu",
+          "weightKg",
+          "quantity",
+          "unitPrice",
+          "saleUnit"
+        ]
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC3339 UTC, 15 минут от расчёта; действует при serverNow < expiresAt."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteItem"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "subtotal": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "deliveryFee": {
+            "$ref": "#/components/schemas/MoneyRub"
+          },
+          "discount": {
+            "$ref": "#/components/schemas/MoneyRub"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MoneyRub"
+          }
+        },
+        "required": [
+          "quoteId",
+          "expiresAt",
+          "items",
+          "subtotal",
+          "deliveryFee",
+          "discount",
+          "total"
+        ],
+        "description": "Сохранённый серверный расчёт, связанный с CUSTOMER и всеми полями заказа. Не создаёт заказ и не меняет/резервирует stock. При оформлении расчёт и stock проверяются снова."
+      },
+      "FieldError": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "dateTime"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_DATETIME",
+              "DATETIME_NOT_FUTURE",
+              "OUTSIDE_BUSINESS_HOURS"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "code",
+          "message"
+        ]
+      }
+    },
+    "parameters": {
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "description": "Размер страницы. Android запрашивает 500.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100
+        }
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "description": "Смещение страницы; загрузка продолжается до страницы короче limit.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000,
+          "default": 0
+        }
+      },
+      "CakeId": {
+        "name": "cakeId",
+        "in": "path",
+        "required": true,
+        "description": "UUID торта, не локальный slug.",
+        "schema": {
+          "$ref": "#/components/schemas/UUID"
+        }
+      },
+      "OrderId": {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "description": "Числовой ID заказа.",
+        "schema": {
+          "$ref": "#/components/schemas/OrderId"
+        }
+      },
+      "Query": {
+        "name": "q",
+        "in": "query",
+        "description": "Поиск по именам/описаниям на двух языках, без учёта регистра. Максимум 500 байт UTF-8.",
+        "schema": {
+          "type": "string",
+          "maxLength": 500,
+          "x-max-utf8-bytes": 500,
+          "description": "Максимум 500 байт UTF-8."
+        }
+      },
+      "Category": {
+        "name": "category",
+        "in": "query",
+        "description": "Одна категория.",
+        "schema": {
+          "$ref": "#/components/schemas/Category"
+        }
+      },
+      "Tag": {
+        "name": "tag",
+        "in": "query",
+        "description": "Один тег.",
+        "schema": {
+          "$ref": "#/components/schemas/CakeTag"
+        }
+      },
+      "OnPromo": {
+        "name": "onPromo",
+        "in": "query",
+        "description": "true — только onPromo; false/отсутствие — все, а не только неакционные.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "Sort": {
+        "name": "sort",
+        "in": "query",
+        "description": "По pricePerKg. Без параметра — новые карточки первыми.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "price_asc",
+            "price_desc"
+          ]
+        }
+      },
+      "OrderStatus": {
+        "name": "status",
+        "in": "query",
+        "description": "Фильтр по одному статусу.",
+        "schema": {
+          "$ref": "#/components/schemas/OrderStatus"
+        }
+      },
+      "From": {
+        "name": "from",
+        "in": "query",
+        "description": "Включительная нижняя граница createdAt, epoch ms. 0 — без нижней границы.",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "maximum": 253402300799999
+        }
+      },
+      "To": {
+        "name": "to",
+        "in": "query",
+        "description": "Исключительная верхняя граница createdAt, epoch ms. 0 — без верхней; иначе to > from.",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "maximum": 253402300799999
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Один ненулевой UUID на попытку. Товар: ADMIN ID + CREATE_CAKE + key; заказ: CUSTOMER ID + key. При неизвестном исходе повторять прежний ключ и полное тело, включая quoteId. Повтор возвращает 201. Срок автоматического удаления успешных ключей не задан.",
+        "schema": {
+          "$ref": "#/components/schemas/UUID"
+        },
+        "example": "44444444-4444-4444-8444-444444444444"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Неверный JSON/поля/ключ (INVALID_REQUEST, INVALID_INPUT, INVALID_IDEMPOTENCY_KEY), дата (VALIDATION_ERROR + fieldErrors), либо отсутствует quote для нового заказа (QUOTE_REQUIRED).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/Invalid"
+              },
+              "dateTime": {
+                "$ref": "#/components/examples/DateTimeInvalid"
+              },
+              "quote": {
+                "$ref": "#/components/examples/QuoteRequired"
+              },
+              "key": {
+                "$ref": "#/components/examples/InvalidIdempotencyKey"
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Токен отсутствует, неверен или истёк; очистить сессию и предложить вход.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/Unauthorized"
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "JWT имеет неподходящую роль.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/Forbidden"
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Ресурс отсутствует или заказ принадлежит другому пользователю.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/NotFound"
+              }
+            }
+          }
+        }
+      },
+      "EmailConflict": {
+        "description": "Email уже зарегистрирован.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/EmailConflict"
+              }
+            }
+          }
+        }
+      },
+      "StatusConflict": {
+        "description": "Недопустимый переход статуса.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/StatusConflict"
+              }
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "Файл превышает 5 MiB. Слишком большой multipart также может возвращать 400.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/TooLarge"
+              }
+            }
+          }
+        }
+      },
+      "Internal": {
+        "description": "Внутренняя ошибка сервера.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/Internal"
+              }
+            }
+          }
+        }
+      },
+      "CheckoutConflict": {
+        "description": "OUT_OF_STOCK, IDEMPOTENCY_CONFLICT, QUOTE_MISMATCH, QUOTE_EXPIRED или QUOTE_CHANGED; заказ/stock не изменяются при отказе.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "stock": {
+                "$ref": "#/components/examples/StockConflict"
+              },
+              "idempotency": {
+                "$ref": "#/components/examples/IdempotencyConflict"
+              },
+              "QuoteMismatch": {
+                "$ref": "#/components/examples/QuoteMismatch"
+              },
+              "QuoteExpired": {
+                "$ref": "#/components/examples/QuoteExpired"
+              },
+              "QuoteChanged": {
+                "$ref": "#/components/examples/QuoteChanged"
+              }
+            }
+          }
+        }
+      },
+      "IdempotencyConflict": {
+        "description": "IDEMPOTENCY_CONFLICT: этот actor/operation/key уже использован с другим телом.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "example": {
+                "$ref": "#/components/examples/IdempotencyConflict"
+              }
+            }
+          }
+        }
+      }
+    },
+    "examples": {
+      "Register": {
+        "value": {
+          "name": "Анна Соколова",
+          "email": "anna@example.com",
+          "password": "<user-password>",
+          "phone": "+7 999 123-45-67",
+          "role": "CUSTOMER"
+        }
+      },
+      "Login": {
+        "value": {
+          "email": "anna@example.com",
+          "password": "<user-password>"
+        }
+      },
+      "Auth": {
+        "value": {
+          "accessToken": "<access-token>",
+          "user": {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "name": "Анна Соколова",
+            "email": "anna@example.com",
+            "phone": "+7 999 123-45-67",
+            "role": "CUSTOMER",
+            "createdAt": "2026-12-01T10:00:00Z"
+          }
+        }
+      },
+      "User": {
+        "value": {
+          "id": "22222222-2222-4222-8222-222222222222",
+          "name": "Анна Соколова",
+          "email": "anna@example.com",
+          "phone": "+7 999 123-45-67",
+          "role": "CUSTOMER",
+          "createdAt": "2026-12-01T10:00:00Z"
+        }
+      },
+      "ProfilePatch": {
+        "value": {
+          "name": "Анна Соколова",
+          "email": "anna@example.com",
+          "phone": "+7 999 123-45-67"
+        }
+      },
+      "Cake": {
+        "value": {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "nameEn": "Honey Cake",
+          "nameRu": "Медовик",
+          "category": "BIRTHDAY",
+          "pricePerKg": 3300,
+          "imageKey": "cake_1birth",
+          "imageUrl": "",
+          "descEn": "Honey sponge and cream",
+          "descRu": "Медовые коржи и крем",
+          "tags": [
+            "BESTSELLER"
+          ],
+          "isPerPiece": false,
+          "available": true,
+          "stock": 10,
+          "onPromo": true
+        }
+      },
+      "Cakes": {
+        "value": [
+          {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "nameEn": "Honey Cake",
+            "nameRu": "Медовик",
+            "category": "BIRTHDAY",
+            "pricePerKg": 3300,
+            "imageKey": "cake_1birth",
+            "imageUrl": "",
+            "descEn": "Honey sponge and cream",
+            "descRu": "Медовые коржи и крем",
+            "tags": [
+              "BESTSELLER"
+            ],
+            "isPerPiece": false,
+            "available": true,
+            "stock": 10,
+            "onPromo": true
+          }
+        ]
+      },
+      "CakeWrite": {
+        "value": {
+          "nameEn": "Honey Cake",
+          "nameRu": "Медовик",
+          "category": "BIRTHDAY",
+          "pricePerKg": 3300,
+          "imageKey": "cake_1birth",
+          "imageUrl": "",
+          "descEn": "Honey sponge and cream",
+          "descRu": "Медовые коржи и крем",
+          "tags": [
+            "BESTSELLER"
+          ],
+          "isPerPiece": false,
+          "available": true,
+          "stock": 10,
+          "onPromo": true
+        }
+      },
+      "CakePatch": {
+        "value": {
+          "available": false
+        }
+      },
+      "BusinessSettings": {
+        "value": {
+          "promoEnabled": true,
+          "discountPercent": 15,
+          "deliveryFee": 300,
+          "freeDeliveryFrom": 7000,
+          "openTime": "09:00",
+          "closeTime": "21:00",
+          "contactPhone": "+7 (495) 123-45-67"
+        }
+      },
+      "Checkout": {
+        "value": {
+          "customerName": "Анна Соколова",
+          "phone": "+7 999 123-45-67",
+          "isDelivery": true,
+          "address": "Москва, ул. Тверская, 12",
+          "dateTime": "2026-12-04T12:00:00+03:00",
+          "specialRequest": "Напишите «С днём рождения»",
+          "items": [
+            {
+              "cakeId": "11111111-1111-4111-8111-111111111111",
+              "weightKg": 1.5,
+              "quantity": 1
+            }
+          ],
+          "quoteId": "55555555-5555-4555-8555-555555555555"
+        }
+      },
+      "Order": {
+        "value": {
+          "id": 1042,
+          "customerName": "Анна Соколова",
+          "phone": "+7 999 123-45-67",
+          "isDelivery": true,
+          "address": "Москва, ул. Тверская, 12",
+          "dateTime": "2026-12-04T12:00:00+03:00",
+          "specialRequest": "Напишите «С днём рождения»",
+          "items": [
+            {
+              "cakeId": "11111111-1111-4111-8111-111111111111",
+              "name": "Honey Cake",
+              "nameRu": "Медовик",
+              "weightKg": 1.5,
+              "quantity": 1,
+              "unitPrice": 4950,
+              "saleUnit": "KG"
+            }
+          ],
+          "subtotal": 4950,
+          "deliveryFee": 300,
+          "discount": 743,
+          "total": 4507,
+          "status": "NEW",
+          "createdAt": 1796119200000
+        }
+      },
+      "Orders": {
+        "value": [
+          {
+            "id": 1042,
+            "customerName": "Анна Соколова",
+            "phone": "+7 999 123-45-67",
+            "isDelivery": true,
+            "address": "Москва, ул. Тверская, 12",
+            "dateTime": "2026-12-04T12:00:00+03:00",
+            "specialRequest": "Напишите «С днём рождения»",
+            "items": [
+              {
+                "cakeId": "11111111-1111-4111-8111-111111111111",
+                "name": "Honey Cake",
+                "nameRu": "Медовик",
+                "weightKg": 1.5,
+                "quantity": 1,
+                "unitPrice": 4950,
+                "saleUnit": "KG"
+              }
+            ],
+            "subtotal": 4950,
+            "deliveryFee": 300,
+            "discount": 743,
+            "total": 4507,
+            "status": "NEW",
+            "createdAt": 1796119200000
+          }
+        ]
+      },
+      "StatusPatch": {
+        "value": {
+          "status": "PREPARING"
+        }
+      },
+      "ImageUpload": {
+        "value": {
+          "imageUrl": "/uploads/33333333-3333-4333-8333-333333333333.jpg"
+        }
+      },
+      "Customers": {
+        "value": [
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "name": "Анна Соколова",
+            "phone": "+7 999 123-45-67",
+            "ordersCount": 1,
+            "totalSpent": 4507
+          }
+        ]
+      },
+      "Analytics": {
+        "value": {
+          "todayRevenue": 4507,
+          "weekRevenue": 4507,
+          "ordersByStatus": {
+            "NEW": 1,
+            "PREPARING": 0,
+            "OUT_FOR_DELIVERY": 0,
+            "COMPLETED": 0,
+            "CANCELLED": 0
+          },
+          "revenueLast7Days": [
+            {
+              "date": "2026-11-25",
+              "revenue": 0
+            },
+            {
+              "date": "2026-11-26",
+              "revenue": 0
+            },
+            {
+              "date": "2026-11-27",
+              "revenue": 0
+            },
+            {
+              "date": "2026-11-28",
+              "revenue": 0
+            },
+            {
+              "date": "2026-11-29",
+              "revenue": 0
+            },
+            {
+              "date": "2026-11-30",
+              "revenue": 0
+            },
+            {
+              "date": "2026-12-01",
+              "revenue": 4507
+            }
+          ],
+          "bestSellers": [
+            {
+              "cakeId": "11111111-1111-4111-8111-111111111111",
+              "nameEn": "Honey Cake",
+              "nameRu": "Медовик",
+              "quantity": 1
+            }
+          ],
+          "lowStockCount": 0,
+          "customersCount": 1
+        }
+      },
+      "EmptyList": {
+        "value": []
+      },
+      "Health": {
+        "value": {
+          "status": "ok"
+        }
+      },
+      "Invalid": {
+        "value": {
+          "message": "invalid input",
+          "code": "INVALID_INPUT"
+        }
+      },
+      "Unauthorized": {
+        "value": {
+          "message": "unauthorized",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "Forbidden": {
+        "value": {
+          "message": "forbidden",
+          "code": "FORBIDDEN"
+        }
+      },
+      "NotFound": {
+        "value": {
+          "message": "resource not found",
+          "code": "RESOURCE_NOT_FOUND"
+        }
+      },
+      "EmailConflict": {
+        "value": {
+          "message": "email already registered",
+          "code": "EMAIL_ALREADY_EXISTS"
+        }
+      },
+      "StockConflict": {
+        "value": {
+          "message": "cake is unavailable or insufficient stock",
+          "code": "OUT_OF_STOCK"
+        }
+      },
+      "IdempotencyConflict": {
+        "value": {
+          "message": "idempotency key already used for another checkout",
+          "code": "IDEMPOTENCY_CONFLICT"
+        }
+      },
+      "StatusConflict": {
+        "value": {
+          "message": "request conflicts with the current resource state",
+          "code": "INVALID_STATUS_TRANSITION"
+        }
+      },
+      "InvalidCredentials": {
+        "value": {
+          "message": "invalid email or password",
+          "code": "UNAUTHORIZED"
+        }
+      },
+      "TooLarge": {
+        "value": {
+          "message": "image exceeds 5 MiB",
+          "code": "PAYLOAD_TOO_LARGE"
+        }
+      },
+      "Internal": {
+        "value": {
+          "message": "internal server error",
+          "code": "INTERNAL_ERROR"
+        }
+      },
+      "QuoteRequest": {
+        "value": {
+          "customerName": "Анна Соколова",
+          "phone": "+7 999 123-45-67",
+          "isDelivery": true,
+          "address": "Москва, ул. Тверская, 12",
+          "dateTime": "2026-12-04T12:00:00+03:00",
+          "specialRequest": "Напишите «С днём рождения»",
+          "items": [
+            {
+              "cakeId": "11111111-1111-4111-8111-111111111111",
+              "weightKg": 1.5,
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      "Quote": {
+        "value": {
+          "quoteId": "55555555-5555-4555-8555-555555555555",
+          "expiresAt": "2026-12-03T10:15:00Z",
+          "items": [
+            {
+              "cakeId": "11111111-1111-4111-8111-111111111111",
+              "name": "Honey Cake",
+              "nameRu": "Медовик",
+              "weightKg": 1.5,
+              "quantity": 1,
+              "unitPrice": 4950,
+              "saleUnit": "KG"
+            }
+          ],
+          "subtotal": 4950,
+          "deliveryFee": 300,
+          "discount": 743,
+          "total": 4507
+        }
+      },
+      "LegacyOrder": {
+        "value": {
+          "id": 1042,
+          "customerName": "Анна Соколова",
+          "phone": "+7 999 123-45-67",
+          "isDelivery": true,
+          "address": "Москва, ул. Тверская, 12",
+          "dateTime": "вчера в полночь",
+          "specialRequest": "Напишите «С днём рождения»",
+          "items": [
+            {
+              "cakeId": "11111111-1111-4111-8111-111111111111",
+              "name": "Honey Cake",
+              "nameRu": "Медовик",
+              "weightKg": 1.5,
+              "quantity": 1,
+              "unitPrice": 4950,
+              "saleUnit": null
+            }
+          ],
+          "subtotal": 4950,
+          "deliveryFee": 300,
+          "discount": 743,
+          "total": 4507,
+          "status": "NEW",
+          "createdAt": 1796119200000
+        }
+      },
+      "InvalidIdempotencyKey": {
+        "value": {
+          "message": "Idempotency-Key must contain one nonzero UUID",
+          "code": "INVALID_IDEMPOTENCY_KEY"
+        }
+      },
+      "QuoteRequired": {
+        "value": {
+          "message": "quoteId is required; request and confirm a quote first",
+          "code": "QUOTE_REQUIRED"
+        }
+      },
+      "QuoteNotFound": {
+        "value": {
+          "message": "quote not found",
+          "code": "QUOTE_NOT_FOUND"
+        }
+      },
+      "QuoteMismatch": {
+        "value": {
+          "message": "quote does not match the order contents",
+          "code": "QUOTE_MISMATCH"
+        }
+      },
+      "QuoteExpired": {
+        "value": {
+          "message": "quote has expired; request a new quote",
+          "code": "QUOTE_EXPIRED"
+        }
+      },
+      "QuoteChanged": {
+        "value": {
+          "message": "quote calculation has changed; request and confirm a new quote",
+          "code": "QUOTE_CHANGED"
+        }
+      },
+      "DateTimeInvalid": {
+        "value": {
+          "message": "invalid order dateTime",
+          "code": "VALIDATION_ERROR",
+          "fieldErrors": [
+            {
+              "field": "dateTime",
+              "code": "DATETIME_NOT_FUTURE",
+              "message": "Дата и время получения должны быть в будущем"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "x-verified-on": "2026-12-01",
+  "x-verification-method": "Static comparison with Android Retrofit/DTO/store and Go routes/domain/repositories. No server runtime check or tests in this task.",
+  "x-backend-root": "/Users/magomedbersanov/GolandProjects/mascake-api",
+  "x-consumer-root": "/Users/magomedbersanov/StudioProjects/MAS_Cake"
+}

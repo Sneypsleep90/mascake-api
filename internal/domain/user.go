@@ -12,16 +12,18 @@ type Role string
 const (
 	RoleCustomer Role = "CUSTOMER"
 	RoleSeller   Role = "SELLER"
+	RoleAdmin    Role = "ADMIN"
 )
 
 func (r Role) Valid() bool {
-	return r == RoleCustomer || r == RoleSeller
+	return r == RoleCustomer || r == RoleSeller || r == RoleAdmin
 }
 
 type User struct {
 	ID           uuid.UUID
 	Name         string
 	Email        string
+	Phone        string
 	PasswordHash string
 	Role         Role
 	CreatedAt    time.Time

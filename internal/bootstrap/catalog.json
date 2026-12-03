@@ -1,0 +1,358 @@
+[
+  {
+    "id": "c260b9e6-60ea-5f0f-a70d-8242ae409187",
+    "nameEn": "Traditional Royal Fruitcake",
+    "nameRu": "Королевский фруктовый торт",
+    "category": "WEDDING",
+    "pricePerKg": 3500,
+    "imageKey": "cake_1wed",
+    "imageUrl": "/uploads/c260b9e6-60ea-5f0f-a70d-8242ae409187.jpg",
+    "descEn": "A towering, multi-tiered dark fruitcake covered in smooth marzipan and royal icing. Dense, boozy, and built to last.\n\nIngredients: Dried fruits, brandy or rum, butter, dark brown sugar, eggs, flour, mixed spice, almonds, marzipan, royal icing.",
+    "descRu": "Многоярусный темный фруктовый торт, покрытый гладким марципаном и королевской глазурью. Плотный, с добавлением алкоголя.\n\nИнгредиенты: Сухофрукты, бренди или ром, масло, темно-коричневый сахар, яйца, мука, смесь специй, миндаль, марципан, королевская глазурь.",
+    "tags": [
+      "FRUIT"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": true
+  },
+  {
+    "id": "dea8808a-d585-5830-8835-f4ade6abe933",
+    "nameEn": "Lemon & Elderflower Sponge",
+    "nameRu": "Лимонный бисквит с бузиной",
+    "category": "WEDDING",
+    "pricePerKg": 2800,
+    "imageKey": "cake_2wed",
+    "imageUrl": "/uploads/dea8808a-d585-5830-8835-f4ade6abe933.jpg",
+    "descEn": "A light, modern spring wedding cake — fluffy lemon sponge layers brushed with elderflower syrup, filled with lemon curd.\n\nIngredients: Lemons, elderflower cordial, butter, caster sugar, eggs, self-raising flour, lemon curd, egg whites, icing sugar, edible fresh flowers.",
+    "descRu": "Легкий современный весенний свадебный торт — воздушные коржи с лимоном, пропитанные сиропом из бузины, с лимонным курдом.\n\nИнгредиенты: Лимоны, сироп бузины, масло, сахар, яйца, мука, лимонный курд, яичные белки, сахарная пудра, съедобные свежие цветы.",
+    "tags": [
+      "FRUIT"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "0152da77-0658-5fd8-98c4-5685fe93e573",
+    "nameEn": "Yellow Sponge with Bavarian Cream",
+    "nameRu": "Бисквит с баварским кремом",
+    "category": "WEDDING",
+    "pricePerKg": 3000,
+    "imageKey": "cake_3wed",
+    "imageUrl": "/uploads/0152da77-0658-5fd8-98c4-5685fe93e573.jpg",
+    "descEn": "A retro, showy six-tier yellow sponge cake with a rich kirsch-soaked filling — a mid-century glamour cake.\n\nIngredients: Yellow sponge, apricot marmalade, kirsch, Bavarian cream, fondant icing, marzipan, royal icing.",
+    "descRu": "Ретро-торт из шести ярусов желтого бисквита с насыщенной начинкой, пропитанной киршем — гламурный торт в стиле середины прошлого века.\n\nИнгредиенты: Желтый бисквит, абрикосовый мармелад, кирш, баварский крем, помадка, марципан, королевская глазурь.",
+    "tags": [
+      "FRUIT"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "3ecfddbb-3765-512c-ba4e-804805fb6f53",
+    "nameEn": "Chocolate Biscuit Groom's Cake",
+    "nameRu": "Шоколадный торт жениха",
+    "category": "WEDDING",
+    "pricePerKg": 1800,
+    "imageKey": "cake_4wed",
+    "imageUrl": "/uploads/3ecfddbb-3765-512c-ba4e-804805fb6f53.jpg",
+    "descEn": "A rich, no-bake-style chocolate cake made with crushed biscuits and dark chocolate. Fudgy and crunchy.\n\nIngredients: Dark chocolate, butter, sugar, golden syrup, crushed tea biscuits, cream, eggs, cocoa powder.",
+    "descRu": "Насыщенный шоколадный торт без выпечки из измельченного печенья и темного шоколада. Очень шоколадный и хрустящий.\n\nИнгредиенты: Темный шоколад, масло, сахар, золотой сироп, измельченное чайное печенье, сливки, яйца, какао-порошок.",
+    "tags": [
+      "CHOCOLATE"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "717892ee-b985-5fa6-bbd4-c4470985dd1e",
+    "nameEn": "Classic White Vanilla Buttercream",
+    "nameRu": "Классический ванильный торт",
+    "category": "WEDDING",
+    "pricePerKg": 1600,
+    "imageKey": "cake_5wed",
+    "imageUrl": "/uploads/717892ee-b985-5fa6-bbd4-c4470985dd1e.jpg",
+    "descEn": "The quintessential white wedding cake — light vanilla sponge layers filled with vanilla buttercream or raspberry jam. Elegant and timeless.\n\nIngredients: Vanilla sponge, vanilla buttercream, raspberry jam, white fondant, sugar pearls.",
+    "descRu": "Классический белый свадебный торт — светлые ванильные коржи с ванильным кремом или малиновым джемом. Элегантный и вне времени.\n\nИнгредиенты: Ванильный бисквит, ванильный крем, малиновый джем, белая помадка, сахарный жемчуг.",
+    "tags": [
+      "FRUIT"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "2a30f22a-96af-52d3-ab4c-506f3a352ddd",
+    "nameEn": "Honey Cake (Medovik)",
+    "nameRu": "Медовик",
+    "category": "BIRTHDAY",
+    "pricePerKg": 3300,
+    "imageKey": "cake_1birth",
+    "imageUrl": "/uploads/2a30f22a-96af-52d3-ab4c-506f3a352ddd.jpg",
+    "descEn": "An absolute hit and a nostalgic classic. It is a cake made of thin honey layers with thick sour cream or custard.\n\nIngredients: Flour, honey, eggs, sugar, soda, sour cream (or boiled condensed milk) for the cream.",
+    "descRu": "Абсолютный хит и ностальгическая классика. Это торт из тонких медовых коржей с густым сметанным или заварным кремом.\n\nИнгредиенты: Мука, мёд, яйца, сахар, сода, сметана (или варёная сгущёнка) для крема.",
+    "tags": [
+      "BESTSELLER"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": true
+  },
+  {
+    "id": "dde8d5a7-222d-5235-ac72-a635134b3824",
+    "nameEn": "Napoleon",
+    "nameRu": "Наполеон",
+    "category": "BIRTHDAY",
+    "pricePerKg": 2300,
+    "imageKey": "cake_2birth",
+    "imageUrl": "/uploads/dde8d5a7-222d-5235-ac72-a635134b3824.jpg",
+    "descEn": "The second most popular Soviet classic. It is a puff pastry cake with a large number of thin layers and delicate custard.\n\nIngredients: Flour, butter, eggs, water/vinegar for the dough; milk, yolks, sugar, flour for the custard.",
+    "descRu": "Вторая по популярности советская классика. Это слоёный торт с большим количеством тонких коржей и нежным заварным кремом.\n\nИнгредиенты: Мука, сливочное масло, яйца, вода/уксус для теста; молоко, желтки, сахар, мука для заварного крема.",
+    "tags": [
+      "BESTSELLER"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": true
+  },
+  {
+    "id": "dc439cb1-bdf1-5f5d-9f7f-691adc4285bd",
+    "nameEn": "Chocolate Cake (Prague)",
+    "nameRu": "Шоколадный торт «Прага»",
+    "category": "BIRTHDAY",
+    "pricePerKg": 2400,
+    "imageKey": "cake_3birth",
+    "imageUrl": "/uploads/dc439cb1-bdf1-5f5d-9f7f-691adc4285bd.png",
+    "descEn": "A classic chocolate sponge with cream and glaze — the favourite of every chocolate lover.\n\nIngredients: Cocoa, flour, eggs, sugar, condensed milk, butter, chocolate for glaze, apricot jam.",
+    "descRu": "Классический шоколадный бисквит с кремом и глазурью — любимец всех шоколадных гурманов.\n\nИнгредиенты: Какао, мука, яйца, сахар, сгущённое молоко, масло, шоколад для глазури, абрикосовый джем.",
+    "tags": [
+      "CHOCOLATE"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": true
+  },
+  {
+    "id": "3ec00e3c-b587-55bd-9fca-912426a07060",
+    "nameEn": "Cheesecake",
+    "nameRu": "Чизкейк",
+    "category": "BIRTHDAY",
+    "pricePerKg": 2100,
+    "imageKey": "cake_4birth",
+    "imageUrl": "/uploads/3ec00e3c-b587-55bd-9fca-912426a07060.png",
+    "descEn": "Third place in popularity. In Russia, both classic delicate cheesecake on a shortbread base and cottage cheese variations are popular.\n\nIngredients: Cream cheese (or cottage cheese), cream, eggs, sugar, shortbread base (flour, butter, sugar).",
+    "descRu": "Третье место по популярности. В России прижился как классический нежный чизкейк на песочной основе, так и творожные варианты.\n\nИнгредиенты: Сливочный сыр (или творог), сливки, яйца, сахар, песочная основа (мука, масло, сахар).",
+    "tags": [
+      "BESTSELLER"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": true
+  },
+  {
+    "id": "bd4c5171-0318-5546-83d5-12a34b910244",
+    "nameEn": "Bento Cake",
+    "nameRu": "Бенто-торт",
+    "category": "BIRTHDAY",
+    "pricePerKg": 2278,
+    "imageKey": "cake_5birth",
+    "imageUrl": "/uploads/bd4c5171-0318-5546-83d5-12a34b910244.jpg",
+    "descEn": "Not a flavour, but a format that blew up the Russian market: a compact cake (1–2 servings), often ordered just 'for yourself'. Price is per piece.\n\nIngredients: Depends on the filling (often sponge cake, cream cheese, berry fillings).",
+    "descRu": "Это не вкус, а формат, который взорвал российский рынок: маленький торт в контейнере (на 1–2 порции), который часто заказывают просто «для себя». Цена за штуку.\n\nИнгредиенты: Зависят от начинки (часто бисквит, крем-чиз, ягодные начинки).",
+    "tags": [],
+    "isPerPiece": true,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "f4c5f35b-b0ab-53ac-9d54-960aaded9f54",
+    "nameEn": "Bird's Milk (Ptichye Moloko)",
+    "nameRu": "Птичье молоко",
+    "category": "USUAL",
+    "pricePerKg": 2600,
+    "imageKey": "cake_usual1",
+    "imageUrl": "/uploads/f4c5f35b-b0ab-53ac-9d54-960aaded9f54.jpg",
+    "descEn": "A Soviet legend created in 1978 in the 'Prague' restaurant in Moscow. Thick airy layers of delicate soufflé separated by thin sponge layers, topped with chocolate glaze.",
+    "descRu": "Советская легенда, созданная в 1978 году в ресторане «Прага» в Москве. Толстые воздушные слои нежного суфле, разделённые тонкими бисквитными коржами, сверху — шоколадная глазурь.",
+    "tags": [
+      "BESTSELLER"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "adcedf2f-66df-5f8b-a82e-0659e0ed8b4e",
+    "nameEn": "Sour Cream Cake (Smetannik)",
+    "nameRu": "Сметанник",
+    "category": "USUAL",
+    "pricePerKg": 535,
+    "imageKey": "cake_usual2",
+    "imageUrl": "/uploads/adcedf2f-66df-5f8b-a82e-0659e0ed8b4e.jpg",
+    "descEn": "A traditional layered cake made of flour, sugar, eggs and honey with thick sour cream (often with cream cheese). Assembled in a deep form and left to soak overnight.",
+    "descRu": "Традиционный слоёный торт из муки, сахара, яиц и мёда с густым кремом из сметаны (часто с добавлением сливочного сыра). Собирается в глубокой форме и настаивается ночь в холодильнике.",
+    "tags": [],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "3a5be884-b0a6-52f0-94c3-021389e41703",
+    "nameEn": "Nevsky Pie (Nevsky Pirog)",
+    "nameRu": "Невский пирог",
+    "category": "USUAL",
+    "pricePerKg": 226,
+    "imageKey": "cake_usual3",
+    "imageUrl": "/uploads/3a5be884-b0a6-52f0-94c3-021389e41703.jpg",
+    "descEn": "A Soviet classic from St. Petersburg. Soft yeast dough soaked in cognac-sugar syrup, with a layer of buttercream on condensed milk.",
+    "descRu": "Советская классика из Санкт-Петербурга. Мягкое дрожжевое тесто, пропитанное коньячно-сахарным сиропом, с прослойкой из масляного крема на сгущённом молоке.",
+    "tags": [],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "1c063dcd-9c34-5969-b08a-e1205d38f869",
+    "nameEn": "Bear in the North (Mishka)",
+    "nameRu": "Мишка на севере",
+    "category": "USUAL",
+    "pricePerKg": 2950,
+    "imageKey": "cake_usual4",
+    "imageUrl": "/uploads/1c063dcd-9c34-5969-b08a-e1205d38f869.jpg",
+    "descEn": "Inspired by the Soviet candy of the same name. Sour cream layers with cocoa, layered with sour cream and nut cream, decorated with crushed nuts.",
+    "descRu": "Торт, вдохновлённый одноимённой советской конфетой. Коржи на сметане с какао, прослойка из сметанно-орехового крема, украшение из дробленых орехов.",
+    "tags": [
+      "CHOCOLATE"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "c273a4cd-6199-509f-b5e8-08bae38f1a8c",
+    "nameEn": "Prague (Classic)",
+    "nameRu": "Прага",
+    "category": "USUAL",
+    "pricePerKg": 4200,
+    "imageKey": "cake_usual5",
+    "imageUrl": "/uploads/c273a4cd-6199-509f-b5e8-08bae38f1a8c.jpg",
+    "descEn": "A nostalgic Soviet chocolate cake: chocolate sponge layers, buttercream and apricot jam, covered with chocolate glaze.",
+    "descRu": "Ностальгический советский шоколадный торт: шоколадные бисквитные коржи, масляный крем и абрикосовый джем, покрытие — шоколадная глазурь.",
+    "tags": [
+      "CHOCOLATE",
+      "BESTSELLER"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "d6ef9982-23b6-5f70-be36-e0b77521382b",
+    "nameEn": "Tiramisu",
+    "nameRu": "Тирамису",
+    "category": "USUAL",
+    "pricePerKg": 3345,
+    "imageKey": "cake_usual6",
+    "imageUrl": "/uploads/d6ef9982-23b6-5f70-be36-e0b77521382b.jpg",
+    "descEn": "A world-famous no-bake dessert: savoiardi biscuits soaked in espresso and whipped mascarpone cream, topped with cocoa powder.",
+    "descRu": "Всемирно известный десерт без выпечки: печенье савоярди, пропитанное эспрессо, и взбитый крем из маскарпоне, сверху — какао-порошок.",
+    "tags": [
+      "BESTSELLER"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "f6e33978-22b0-5bb2-8aed-c383bf4898d4",
+    "nameEn": "Sachertorte",
+    "nameRu": "Захерторт",
+    "category": "USUAL",
+    "pricePerKg": 1120,
+    "imageKey": "cake_usual7",
+    "imageUrl": "/uploads/f6e33978-22b0-5bb2-8aed-c383bf4898d4.jpg",
+    "descEn": "A dense chocolate cake with a thin layer of apricot jam, covered in dark chocolate glaze. Created in 1832 by Franz Sacher.",
+    "descRu": "Плотный шоколадный торт с тонким слоем абрикосового джема, покрытый тёмной шоколадной глазурью. Создан в 1832 году Францем Захером.",
+    "tags": [
+      "CHOCOLATE"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "812c472d-2508-53b6-81bf-894e489f75e7",
+    "nameEn": "Red Velvet",
+    "nameRu": "Красный бархат",
+    "category": "USUAL",
+    "pricePerKg": 924,
+    "imageKey": "cake_usual8",
+    "imageUrl": "/uploads/812c472d-2508-53b6-81bf-894e489f75e7.jpg",
+    "descEn": "A crimson sponge with a light chocolate flavour, layered with cream cheese frosting. One of the most recognisable cakes in America.",
+    "descRu": "Бисквит насыщенного красного цвета с лёгким шоколадным вкусом, прослоенный кремом из сливочного сыра. Один из самых узнаваемых тортов Америки.",
+    "tags": [
+      "CHOCOLATE"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "addd7e81-7b2b-5e82-8267-b70c9fbc3e81",
+    "nameEn": "Opéra",
+    "nameRu": "Опера",
+    "category": "USUAL",
+    "pricePerKg": 3500,
+    "imageKey": "cake_usual9",
+    "imageUrl": "/uploads/addd7e81-7b2b-5e82-8267-b70c9fbc3e81.jpg",
+    "descEn": "A classic of French pastry. Layers of almond sponge soaked in coffee syrup, coffee buttercream and chocolate ganache.",
+    "descRu": "Классика французского кондитерского искусства. Слои миндального бисквита, пропитанного кофейным сиропом, кофейный масляный крем и шоколадный ганаш.",
+    "tags": [
+      "CHOCOLATE"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  },
+  {
+    "id": "c8dc8f01-ed96-5ee8-9967-c28cb5ef9f69",
+    "nameEn": "Black Forest",
+    "nameRu": "Чёрный лес",
+    "category": "USUAL",
+    "pricePerKg": 2567,
+    "imageKey": "cake_usual10",
+    "imageUrl": "/uploads/c8dc8f01-ed96-5ee8-9967-c28cb5ef9f69.jpg",
+    "descEn": "A layered chocolate cake with cherries and cherry brandy (kirsch), decorated with whipped cream and cherries. Originated in Germany in the early 1930s.",
+    "descRu": "Слоёный шоколадный торт с вишней и вишнёвым бренди (кирш), украшенный взбитыми сливками и вишней. Появился в Германии в начале 1930-х годов.",
+    "tags": [
+      "CHOCOLATE",
+      "FRUIT"
+    ],
+    "isPerPiece": false,
+    "available": true,
+    "stock": 10,
+    "onPromo": false
+  }
+]

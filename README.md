@@ -2,6 +2,25 @@
 
 Учебный backend маркетплейса тортов: один Go HTTP сервис, PostgreSQL, Chi и hexagonal architecture.
 
+Для актуального Android-приложения `StudioProjects/MAS_Cake` добавлен отдельный модуль одной кондитерской: `/api/v1/shop`. Он поддерживает корзину с несколькими тортами, вес/количество, остатки, скидки, доставку, профиль, фотографии, роли CUSTOMER/ADMIN и административные экраны.
+
+**Запуск и полный контракт:** [docs/SHOP_API.md](docs/SHOP_API.md). **Готовый промпт для подключения Android:** [docs/ANDROID_INTEGRATION_PROMPT.md](docs/ANDROID_INTEGRATION_PROMPT.md).
+
+**QA-исправления F01/F04/F05/G01 и новый протокол quote:** [docs/ANDROID_QA_FIXES_CONTRACT.md](docs/ANDROID_QA_FIXES_CONTRACT.md).
+
+Контракт Android-потребителя: [описание API](docs/API_CONTRACT.md) и [OpenAPI 3.0.3](docs/api/openapi.json). Все 27 операций покрыты интеграционными HTTP-тестами с PostgreSQL; команды проверки приведены в [docs/SHOP_API.md](docs/SHOP_API.md#автоматические-проверки).
+
+После заполнения `.env` (JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD):
+
+```sh
+docker compose build api
+docker compose up --no-build -d api
+docker compose run --rm --no-deps admin
+docker compose run --rm --no-deps seed
+```
+
+Общий образ собирается один раз для API, миграций и служебных команд. Compose запускает базу, применяет миграции и поднимает API на порту 8080. `seed` добавляет 20 тортов с фотографиями, названиями и описаниями на двух языках, ценами, категориями, тегами, остатками и флагами акций. Фото встроены в seed и копируются в общий uploads volume; повторный запуск заполняет только пустые ссылки на фото существующих seed-карточек, сохраняя правки и остатки. Администратор создаётся отдельно, публичная регистрация не даёт эту роль. Ниже описаны архитектура и ранее существовавшие marketplace-маршруты; для нового Android используйте shop-контракт по ссылке выше.
+
 ## Требования
 
 - Go 1.26
@@ -26,6 +45,9 @@ internal/adapters/outbound/postgres/  pgxpool и SQL repositories
 internal/adapters/outbound/security/  bcrypt и JWT adapters
 internal/config/                      конфигурация из переменных окружения
 migrations/                           Goose SQL migrations
+internal/domain/shop/                 модели одной кондитерской и расчёт заказа
+internal/application/shop/            сценарии shop API
+cmd/migrate/, cmd/admin/, cmd/seed/    миграции, создание администратора, начальный каталог
 ```
 
 Для изменения статуса заказа Application проверяет разрешённый переход, а PostgreSQL обновляет заказ только при совпадении seller ID и ожидаемого старого статуса. Заказы создаются SQL-командой из активной карточки: seller ID и цена берутся из PostgreSQL в момент вставки.
@@ -56,6 +78,7 @@ set +a
 | `JWT_SECRET` | Секрет подписи access token, минимум 32 байта | обязательная |
 | `JWT_ACCESS_TTL` | Срок жизни access token | `15m` |
 | `LOG_LEVEL` | Уровень `debug`, `info`, `warn` или `error` | `info` |
+| `UPLOADS_DIR` | Каталог фотографий shop | `./uploads` |
 
 ## PostgreSQL и запуск
 
@@ -88,11 +111,11 @@ curl -i http://localhost:8080/health
 
 curl -i http://localhost:8080/api/v1/auth/register \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Анна","email":"anna@example.com","password":"cakePass123","role":"CUSTOMER"}'
+  -d '{"name":"Анна","email":"anna@example.com","password":"<user-password>","role":"CUSTOMER"}'
 
 curl -i http://localhost:8080/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"anna@example.com","password":"cakePass123"}'
+  -d '{"email":"anna@example.com","password":"<user-password>"}'
 ```
 
 Регистрация принимает роли `CUSTOMER` или `SELLER`. Email нормализуется; пароль должен содержать не менее 8 символов и сохраняется только как bcrypt hash. Успешный ответ содержит `accessToken` и пользователя без `passwordHash`.

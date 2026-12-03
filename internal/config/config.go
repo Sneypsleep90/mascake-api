@@ -13,6 +13,7 @@ type Config struct {
 	JWTSecret    string
 	JWTAccessTTL time.Duration
 	LogLevel     string
+	UploadsDir   string
 }
 
 func Load() (Config, error) {
@@ -48,6 +49,7 @@ func Load() (Config, error) {
 		JWTSecret:    jwtSecret,
 		JWTAccessTTL: ttl,
 		LogLevel:     logLevel,
+		UploadsDir:   envOr("UPLOADS_DIR", "./uploads"),
 	}, nil
 }
 
